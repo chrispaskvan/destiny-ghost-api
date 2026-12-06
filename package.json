@@ -1,6 +1,6 @@
 {
     "name": "destiny-ghost-api",
-    "version": "2.33.0-The-Martlet",
+    "version": "2.34.0-Truth",
     "description": "Node.js API for querying the Destiny database via SMS messages.",
     "main": "start.js",
     "type": "module",
@@ -29,7 +29,7 @@
         "url": "git+https://github.com/chrispaskvan/destiny-ghost-api"
     },
     "engines": {
-        "node": ">=26.13.1 <27",
+        "node": ">=26.14.0 <27",
         "pnpm": ">=10.0.0"
     },
     "packageManager": "pnpm@10.33.0",

@@ -1,5 +1,5 @@
 # Define Node.js version as a build argument
-ARG NODE_VERSION=26.13.1
+ARG NODE_VERSION=26.14.0
 
 # Build stage - includes dev dependencies for OpenAPI generation
 FROM node:${NODE_VERSION}-trixie-slim AS builder
