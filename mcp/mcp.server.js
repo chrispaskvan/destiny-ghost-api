@@ -52,9 +52,11 @@ export function createMcpServer({ destinyController, getUser }) {
                 throw new Error('Validation of character list failed');
             }
 
+            // The parsed data, not `characters`: Zod strips the fields the
+            // output schema doesn't declare, and clients reject extra fields.
             return {
                 content: [{ type: 'text', text: `Retrieved ${characters.length} characters.` }],
-                structuredContent: { characters },
+                structuredContent: { characters: validation.data },
             };
         },
     );
@@ -79,8 +81,9 @@ export function createMcpServer({ destinyController, getUser }) {
                 throw new Error('Validation of Xur inventory failed');
             }
 
-            // A successful array-schema parse guarantees `items` isn't undefined.
-            const validItems = /** @type {NonNullable<typeof items>} */ (items);
+            // As with characters, return the parsed data so only the declared
+            // fields of each manifest item definition go out.
+            const { data: validItems } = validation;
 
             return {
                 content: [{ type: 'text', text: `Retrieved ${validItems.length} items.` }],

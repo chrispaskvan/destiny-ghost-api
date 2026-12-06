@@ -70,9 +70,17 @@ describe('MCP 2026-07-28 handler', () => {
     });
 
     it('calls get-characters and returns structured content', async () => {
-        const characters = [{ characterId: '1', className: 'Titan', powerLevel: 2000 }];
+        const character = { characterId: '1', className: 'Titan', powerLevel: 2000 };
 
-        destinyController.getCharacters.mockResolvedValue(characters);
+        destinyController.getCharacters.mockResolvedValue([
+            {
+                ...character,
+                classHash: 3655393761,
+                emblem: '/emblem.jpg',
+                backgroundPath: '/background.jpg',
+                links: [{ rel: 'Character', href: '/characters/1' }],
+            },
+        ]);
 
         const { status, body } = await send('tools/call', {
             name: 'get-characters',
@@ -80,8 +88,32 @@ describe('MCP 2026-07-28 handler', () => {
         });
 
         expect(status).toBe(200);
-        expect(body.result.structuredContent).toEqual({ characters });
+        expect(body.result.structuredContent).toEqual({ characters: [character] });
         expect(destinyController.getCharacters).toHaveBeenCalledWith('guardian', 3);
+    });
+
+    it('calls get-xur-inventory-for-character and returns only the schema fields', async () => {
+        const item = {
+            itemTypeAndTierDisplayName: 'Exotic Hand Cannon',
+            displayProperties: { name: 'Thorn' },
+        };
+
+        destinyController.getXur.mockResolvedValue([
+            {
+                ...item,
+                hash: 2232171099,
+                itemCategoryHashes: [1, 6],
+                displayProperties: { ...item.displayProperties, icon: '/thorn.jpg' },
+            },
+        ]);
+
+        const { status, body } = await send('tools/call', {
+            name: 'get-xur-inventory-for-character',
+            arguments: { characterId: '1' },
+        });
+
+        expect(status).toBe(200);
+        expect(body.result.structuredContent).toEqual({ items: [item] });
     });
 
     it('reports a failing tool as an error result', async () => {
