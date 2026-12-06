@@ -13,6 +13,7 @@
 .gitignore
 .graphify
 .husky
+.mcp.json
 .pnpm-store
 .vscode
 adr-files
