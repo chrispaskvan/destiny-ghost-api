@@ -1,23 +1,24 @@
 // @ts-check
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+/**
+ * MCP over Streamable HTTP, 2026-07-28 revision only.
+ *
+ * The protocol is stateless: there is no initialize handshake and no
+ * `Mcp-Session-Id`, so nothing is kept between requests and any instance
+ * behind the load balancer can answer any request. Each request gets a fresh
+ * McpServer from `createMcpServer`. 2025-era clients are rejected with the
+ * unsupported-protocol-version error (`legacy: 'reject'`).
+ */
+import { toNodeHandler } from '@modelcontextprotocol/node';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import { Router } from 'express';
-import { StatusCodes } from 'http-status-codes';
-import { createId } from '@paralleldrive/cuid2';
-import { LRUCache as LruCache } from 'lru-cache';
 import authorizeUser from '../authorization/authorization.middleware.js';
-import { createMcpServer } from './mcp.server.js';
 import configuration from '../helpers/config.js';
 import log from '../helpers/log.js';
+import { createMcpServer } from './mcp.server.js';
 
 /**
  * @typedef {Object} McpRoutesOptions
  * @property {import('../destiny2/destiny2.controller.js').default} destinyController
- */
-
-/**
- * @typedef {Object} SessionData
- * @property {import('@modelcontextprotocol/sdk/server/mcp.js').McpServer} server
- * @property {StreamableHTTPServerTransport} transport
  */
 
 /**
@@ -26,78 +27,48 @@ import log from '../helpers/log.js';
  */
 const routes = ({ destinyController }) => {
     const mcpRouter = Router();
-    /** @type {LruCache<string, SessionData>} */
-    const sessions = new LruCache({
-        dispose: (value, key) => {
-            log.info({ sessionId: key }, 'Disposing session');
-            if (value.transport) {
-                value.transport.close();
-            }
-        },
-        max: 11, // The maximum number of items to store in the cache
-        ttl: 1000 * 60 * 60, // The time-to-live for each session in milliseconds (60 minutes)
-    });
+    /** @param {Error} err */
+    const onerror = err => log.error({ err }, 'MCP request failed');
 
-    mcpRouter.post('/', authorizeUser, async (req, res) => {
-        const rawSessionId = req.headers['mcp-session-id'];
-        const sessionId = Array.isArray(rawSessionId)
-            ? (rawSessionId[0] ?? '')
-            : (rawSessionId ?? '');
-        const sessionData = sessions.get(sessionId);
+    /**
+     * The tools act for the configured administrator. Resolved at most once
+     * per request, and only when a tool asks for it.
+     *
+     * @returns {() => Promise<import('../destiny/destiny.service.js').CurrentUser>}
+     */
+    const userResolver = () => {
+        /** @type {Promise<import('../destiny/destiny.service.js').CurrentUser> | undefined} */
+        let pending;
 
-        if (sessionData) {
-            const { transport } = sessionData;
+        return () => {
+            pending ??= (async () => {
+                const { displayName, membershipType } = configuration.administrators[0];
+                const user = await destinyController.getCurrentUser(displayName, membershipType);
 
-            sessions.set(sessionId, sessionData); // Refresh the session's TTL on each request
+                if (!user) {
+                    log.error(
+                        { displayName },
+                        'The configured administrator has no playable Destiny membership.',
+                    );
 
-            return transport.handleRequest(req, res, req.body);
-        }
+                    throw new Error('No playable Destiny membership.');
+                }
 
-        const administrator = configuration.administrators[0];
-        const user = await destinyController.getCurrentUser(
-            administrator.displayName,
-            administrator.membershipType,
-        );
+                return user;
+            })();
 
-        if (!user) {
-            log.error(
-                { displayName: administrator.displayName },
-                'The configured administrator has no playable Destiny membership.',
-            );
+            return pending;
+        };
+    };
 
-            return res
-                .status(StatusCodes.SERVICE_UNAVAILABLE)
-                .send('Failed to initialize MCP session');
-        }
+    const handler = createMcpHandler(
+        () => createMcpServer({ destinyController, getUser: userResolver() }),
+        { legacy: 'reject', onerror },
+    );
+    const nodeHandler = toNodeHandler(handler, { onerror });
 
-        const server = createMcpServer({
-            destinyController,
-            user,
-        });
-        const transport = new StreamableHTTPServerTransport({
-            enableJsonResponse: true,
-            onsessioninitialized: sessionId => {
-                sessions.set(sessionId, { server, transport });
-
-                log.info({ sessionId }, 'MCP session initialized');
-            },
-            onsessionclosed: sessionId => {
-                sessions.delete(sessionId);
-                log.info({ sessionId }, 'MCP session closed');
-            },
-            sessionIdGenerator: createId,
-        });
-
-        try {
-            await server.connect(transport);
-            await transport.handleRequest(req, res, req.body);
-        } catch (err) {
-            log.error({ err }, 'Error during MCP session initialization');
-            if (!res.headersSent) {
-                res.status(500).send('Failed to initialize MCP session');
-            }
-        }
-    });
+    // `express.json()` has already drained the body, so hand over the parsed one.
+    mcpRouter.post('/', authorizeUser, (req, res) => nodeHandler(req, res, req.body));
 
     return mcpRouter;
 };

@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { McpServer } from '@modelcontextprotocol/server';
 import { createMcpServer } from './mcp.server.js';
 
-vi.mock('@modelcontextprotocol/sdk/server/mcp.js', () => ({
+vi.mock('@modelcontextprotocol/server', () => ({
     McpServer: vi.fn().mockImplementation(
         class {
             registerTool = vi.fn();
@@ -14,6 +14,7 @@ vi.mock('@modelcontextprotocol/sdk/server/mcp.js', () => ({
 describe('createMcpServer', () => {
     let mockDestinyController;
     let mockUser;
+    let getUser;
     let mockServerInstance;
 
     beforeEach(() => {
@@ -27,6 +28,7 @@ describe('createMcpServer', () => {
             displayName: 'test-user',
             membershipType: 'test-type',
         };
+        getUser = vi.fn().mockResolvedValue(mockUser);
         mockServerInstance = {
             registerTool: vi.fn(),
         };
@@ -50,7 +52,7 @@ describe('createMcpServer', () => {
         try {
             createMcpServer({
                 destinyController: mockDestinyController,
-                user: mockUser,
+                getUser,
             });
 
             expect(McpServer).toHaveBeenCalledWith({ name: 'destiny-ghost', version });
@@ -64,7 +66,7 @@ describe('createMcpServer', () => {
     it('should register the "get-characters" tool', () => {
         createMcpServer({
             destinyController: mockDestinyController,
-            user: mockUser,
+            getUser,
         });
 
         expect(mockServerInstance.registerTool).toHaveBeenCalledWith(
@@ -72,12 +74,13 @@ describe('createMcpServer', () => {
             expect.any(Object),
             expect.any(Function),
         );
+        expect(getUser).not.toHaveBeenCalled();
     });
 
     it('should register the "get-xur-inventory-for-character" tool', () => {
         createMcpServer({
             destinyController: mockDestinyController,
-            user: mockUser,
+            getUser,
         });
 
         expect(mockServerInstance.registerTool).toHaveBeenCalledWith(
@@ -98,7 +101,7 @@ describe('createMcpServer', () => {
 
             createMcpServer({
                 destinyController: mockDestinyController,
-                user: mockUser,
+                getUser,
             });
 
             const handler = mockServerInstance.registerTool.mock.calls.find(
@@ -123,7 +126,7 @@ describe('createMcpServer', () => {
 
             createMcpServer({
                 destinyController: mockDestinyController,
-                user: mockUser,
+                getUser,
             });
 
             const handler = mockServerInstance.registerTool.mock.calls.find(
@@ -151,7 +154,7 @@ describe('createMcpServer', () => {
 
             createMcpServer({
                 destinyController: mockDestinyController,
-                user: mockUser,
+                getUser,
             });
 
             const handler = mockServerInstance.registerTool.mock.calls.find(
@@ -177,7 +180,7 @@ describe('createMcpServer', () => {
 
             createMcpServer({
                 destinyController: mockDestinyController,
-                user: mockUser,
+                getUser,
             });
 
             const handler = mockServerInstance.registerTool.mock.calls.find(
