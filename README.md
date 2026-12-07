@@ -73,7 +73,7 @@ I'm a huge fan of learning new [architecture patterns](https://github.com/nodesh
   * To prevent abuse of the API, I implemented rate limiting to manage incoming requests.
   * Twilio's webhooks get their own budgets, signature checks before body parsing, and smaller body limits, separate from the browser API. See this [ADR](adr-files/twilio-webhook-protections.md) for the details.
 * Abuse and cost controls:
-  * Every text I send costs money, so I reviewed the API the way an attacker would. Sign-up verification is limited per account, network, destination, and service-wide, and only US and Canadian numbers are accepted (SMS pumping). Each phone number has daily quotas for replies, item icons, and image scans. When Redis is down, verification texts and image scans fail closed, replies fail open (the per-minute burst limit still applies), and replies go out without their item icons.
+  * Every text I send costs money, so I reviewed the API the way an attacker would. Sign-up verification is limited per account, network, destination, and service-wide, and only US and Canadian numbers are accepted (SMS pumping). Each phone number has daily quotas for replies, item icons, and image scans. When Redis is down, verification texts and image scans fail closed, while the daily and per-minute reply quotas fail open and replies go out without their item icons.
   * Sign-up answers as soon as its job is queued, so response time can't reveal whether an account is already registered.
   * Credentials are redacted from logs and compared in constant time, and the app refuses to start with incomplete ones.
 * Node.js permission model:
