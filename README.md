@@ -73,7 +73,7 @@ I'm a huge fan of learning new [architecture patterns](https://github.com/nodesh
   * To prevent abuse of the API, I implemented rate limiting to manage incoming requests.
   * Twilio's webhooks get their own budgets, signature checks before body parsing, and smaller body limits, separate from the browser API. See this [ADR](adr-files/twilio-webhook-protections.md) for the details.
 * Abuse and cost controls:
-  * Every text I send costs money, so I reviewed the API the way an attacker would. Sign-up verification is limited per account, network, destination, and service-wide, and only US and Canadian numbers are accepted (SMS pumping). Each phone number has daily quotas for replies, item icons, and image scans, and limits guarding billed sends fail closed when Redis is down.
+  * Every text I send costs money, so I reviewed the API the way an attacker would. Sign-up verification is limited per account, network, destination, and service-wide, and only US and Canadian numbers are accepted (SMS pumping). Each phone number has daily quotas for replies, item icons, and image scans. When Redis is down, verification texts and image scans fail closed, replies fail open (the per-minute burst limit still applies), and replies go out without their item icons.
   * Sign-up answers as soon as its job is queued, so response time can't reveal whether an account is already registered.
   * Credentials are redacted from logs and compared in constant time, and the app refuses to start with incomplete ones.
 * Node.js permission model:
@@ -115,7 +115,7 @@ I'm a huge fan of learning new [architecture patterns](https://github.com/nodesh
 * Asynchronous notification API:
   * Sending notifications to a list of subscribers can take time. I created an asynchronous API with support for idempotency and claim checks to handle the task with throttling in place.
 * Durable background jobs:
-  * Broadcasts, MMS scans, and STOP/START consent changes are BullMQ jobs, so a deploy or crash can't lose them. Broadcasts resume from the last page of subscribers they reached.
+  * Broadcasts and MMS scans are recorded as BullMQ jobs before the request is acknowledged, so a deploy or crash after that can't lose them. Broadcasts resume from the last page of subscribers they reached. STOP/START changes are queued too, but only after the reply goes out, as carriers require, so a crash in that brief window can still lose one.
   * Twilio has no idempotency key, so before retrying a send that timed out, the worker checks whether the first one went out. Delivery receipts only move forward, through an atomic Redis Lua script, so a late callback can't overwrite a newer status.
 * GraphQL Gateway:
   * I added a GraphQL endpoint as a gateway to query data from both Bungie's API and mine.

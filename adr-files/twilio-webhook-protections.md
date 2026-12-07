@@ -22,7 +22,11 @@ These protections used to be described in the README. They outgrew it, so they'r
 
 **No browser sessions.** Webhooks skip browser-session loading and its availability guard, including requests carrying old session cookies. Consent and onboarding do not require Bungie credentials; Xur requests validate credentials at the point of use.
 
-**Reply first, persist durably.** STOP/START replies do not wait for user lookup or persistence; HELP does not look up a user at all. Before the reply goes out, the sender's intent is written to a short-lived Redis consent marker (one bounded write that can't throw), so any notification that checks consent afterwards sees a STOP even before the database does. The durable write is then handed to a `consent` BullMQ queue, processed one at a time so a STOP followed by a START settles on the later message. If the queue can't take the job, the change is written inline instead. Each write carries the message's arrival time, and a write older than the stored one is skipped, so the last message wins rather than the last writer.
+**Reply first, then persist.** STOP/START replies do not wait for user lookup or persistence; HELP does not look up a user at all.
+
+Before the reply goes out, the sender's intent is written to a Redis consent marker that lasts a day. The reply waits at most 250 ms for that write and never fails because of it; a write still queued at that point is sent when Redis reconnects. Notification sends compare the marker with the stored document and go by whichever is newer, so a STOP is usually honored before the database catches up. The marker is best effort: a write that fails outright, a marker that can't be read (treated as absent), or a send on another instance that reads before the marker lands all fall back to the stored state.
+
+After the reply, without waiting, the durable write is handed to a `consent` BullMQ queue, processed one at a time so a STOP followed by a START settles on the later message. If the queue can't take the job, the change is written inline instead. Each write carries the message's arrival time, and a write older than the stored one is skipped, so the last message wins rather than the last writer.
 
 ## Consequences
 
@@ -30,7 +34,9 @@ The limits above are initial values. They should be tuned against observed webho
 
 These are application safeguards, not a replacement for edge-level traffic controls. Twilio does not publish a fixed webhook IP range, so source IPs are not treated as authentication.
 
-Bypassing sessions doesn't guarantee full SMS functionality during a Redis outage: user-service cache reads and writes, the consent marker, and the consent queue all depend on Redis. A consent change that can't be queued still reaches the database through the inline write, but one that fails both the queue and the inline write's retries is logged, not recovered.
+Bypassing sessions doesn't guarantee full SMS functionality during a Redis outage: user-service cache reads and writes, the consent marker, and the consent queue all depend on Redis.
+
+Consent persistence protects reply availability first. The reply doesn't wait for the change to be queued, so a crash between the reply and the enqueue, or during the inline fallback, loses an acknowledged change. A change that fails both the queue and the inline write's retries is logged, not recovered. In either case the marker keeps a STOP honored, for sends that can read it, until it expires a day later; it doesn't recover the write, and after it expires the stored state decides again.
 
 ## References
 
