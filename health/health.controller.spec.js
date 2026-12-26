@@ -305,12 +305,14 @@ describe('HealthController', () => {
             ]);
         });
 
-        it('should abandon the Twilio request rather than leave it retrying', async () => {
+        it('should give up on Twilio with the check, leaving no retry behind', async () => {
             healthController.getHealth();
             await vi.advanceTimersByTimeAsync(4000);
 
             expect(get).toHaveBeenLastCalledWith(
                 expect.objectContaining({ signal: expect.any(AbortSignal) }),
+                false,
+                { maxRetries: 0 },
             );
         });
     });

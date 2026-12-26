@@ -194,10 +194,11 @@ class HealthController {
     static async twilio() {
         const options = {
             url: 'https://status.twilio.com/api/v2/status.json',
-            // Also ends the request helper's retries, which outlast the check
             signal: AbortSignal.timeout(CHECK_TIMEOUT),
         };
-        const responseBody = await get(options);
+        // No retries: the signal ends a request but not the wait before the next
+        // one, which can be as long as a Retry-After header asks for.
+        const responseBody = await get(options, false, { maxRetries: 0 });
 
         return responseBody.status.description;
     }
