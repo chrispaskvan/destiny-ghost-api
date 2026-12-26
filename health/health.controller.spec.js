@@ -237,6 +237,84 @@ describe('HealthController', () => {
         });
     });
 
+    /**
+     * loaders/express.js cuts a request off after 5 seconds, and a probe that
+     * is cut off gets no response at all.
+     */
+    describe('when dependencies do not answer', () => {
+        const hang = () => new Promise(() => {});
+        const world = {
+            ready: () => Promise.resolve(),
+            getGrimoireCards: () => Promise.resolve([{ cardName: 'Red Hand IX' }]),
+        };
+        const world2 = {
+            ready: () => Promise.resolve(),
+            getItemByName: () =>
+                Promise.resolve([
+                    {
+                        itemName: 'Eyasluna',
+                        itemTypeAndTierDisplayName: 'Legendary Hand Cannon',
+                    },
+                ]),
+        };
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+            get.mockImplementation(hang);
+            destinyService.getManifest = vi.fn(hang);
+            destiny2Service.getManifest = vi.fn(hang);
+            documents.getDocuments = vi.fn().mockResolvedValue([2]);
+            healthController = new HealthController({
+                destinyService,
+                destiny2Service,
+                documents,
+                worldRepository: world,
+                world2Repository: world2,
+            });
+        });
+
+        afterEach(() => vi.useRealTimers());
+
+        it('should answer within the request timeout, reporting what did respond', async () => {
+            const settled = vi.fn();
+
+            healthController.getHealth().then(settled);
+            await vi.advanceTimersByTimeAsync(4000);
+
+            expect(settled).toHaveBeenCalledWith({
+                failures: 3,
+                health: {
+                    bungie: expect.any(Object),
+                    documents: 2,
+                    twilio: 'N/A',
+                    destiny: { manifest: 'N/A', world: 'Red Hand IX' },
+                    destiny2: { manifest: 'N/A', world: 'Eyasluna Legendary Hand Cannon' },
+                },
+            });
+        });
+
+        it('should count the failures of overlapping requests separately', async () => {
+            const settled = vi.fn();
+
+            Promise.all([healthController.getHealth(), healthController.getHealth()]).then(settled);
+            await vi.advanceTimersByTimeAsync(4000);
+
+            expect(settled).toHaveBeenCalledWith([
+                expect.objectContaining({ failures: 3 }),
+                expect.objectContaining({ failures: 3 }),
+            ]);
+        });
+
+        it('should abandon the Twilio request rather than leave it retrying', async () => {
+            healthController.getHealth();
+            await vi.advanceTimersByTimeAsync(4000);
+
+            expect(get).toHaveBeenLastCalledWith(
+                expect.objectContaining({ signal: expect.any(AbortSignal) }),
+            );
+        });
+    });
+
     describe('getSwap', () => {
         it('should return VmSwap from /proc/self/status in bytes', () => {
             vi.mocked(readFileSync).mockReturnValueOnce(
