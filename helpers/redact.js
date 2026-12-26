@@ -39,7 +39,7 @@ const censor = 'REDACTED';
  * matched case-sensitively while header names are not. Node lower-cases what
  * it parses off the wire, so the lower-case spellings cover anything incoming;
  * the others cover headers built by hand, which this codebase writes as
- * `Authorization` (`helpers/bitly.js`, `twilio/mms.service.js`) and, for now,
+ * `Authorization` (`twilio/mms.service.js`) and, for now,
  * as lower-case `x-api-key` everywhere. `X-API-Key` is listed anyway because
  * that is the spelling Bungie's own documentation uses, and a root-tier key
  * costs nothing.
