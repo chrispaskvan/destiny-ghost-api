@@ -15,6 +15,7 @@ import { getCircuitBreakerStatus } from '../helpers/bungie.request.js';
 import applicationInsights from '../helpers/application-insights.js';
 import readEventLoopDelay from '../helpers/event-loop-delay.js';
 import log from '../helpers/log.js';
+import processExternalPromisesWithTimeout from '../helpers/process-external-promises-with-timeout.js';
 
 /**
  * Not available
@@ -23,10 +24,11 @@ import log from '../helpers/log.js';
 const notAvailable = 'N/A';
 
 /**
- * Number of failing services
- * @type {number}
+ * How long /health waits for its checks, in milliseconds. It has to leave room
+ * inside the 5-second request timeout set in loaders/express.js: past that the
+ * platform's health probe is cut off with no response at all.
  */
-let failures;
+const CHECK_TIMEOUT = 3000;
 
 /** @typedef {import('../destiny/destiny.service.js').default} DestinyService */
 /** @typedef {import('../destiny2/destiny2.service.js').default} Destiny2Service */
@@ -192,30 +194,18 @@ class HealthController {
     static async twilio() {
         const options = {
             url: 'https://status.twilio.com/api/v2/status.json',
+            signal: AbortSignal.timeout(CHECK_TIMEOUT),
         };
-        const responseBody = await get(options);
+        // No retries: the signal ends a request but not the wait before the next
+        // one, which can be as long as a Retry-After header asks for.
+        const responseBody = await get(options, false, { maxRetries: 0 });
 
         return responseBody.status.description;
     }
 
     /**
-     * @param {Error} err
-     */
-    static unhealthy(err) {
-        failures += 1;
-        log.error(
-            {
-                message: err.message,
-            },
-            'Health Check failure occurred.',
-        );
-    }
-
-    /**
      * Health checks report a manifest that is still loading rather than wait
-     * for it: /health runs its checks in turn, and waiting on both worlds
-     * would outlast the request timeout, answering the platform's health
-     * probe with nothing.
+     * for it: a first download takes minutes, far longer than a check may.
      */
     async getWorldItem() {
         await this.world.ready(0);
@@ -234,28 +224,42 @@ class HealthController {
         return `${itemName} ${itemTypeAndTierDisplayName}`;
     }
 
+    /**
+     * Run every check at once, under one time limit, so that a dependency
+     * that is slow or down is reported as a failure and cannot keep the
+     * others from being reported.
+     */
     async getHealth() {
-        failures = 0;
+        /** @type {[name: string, check: Promise<any>][]} */
+        const checks = [
+            ['documents', this.getDocumentCount()],
+            ['destiny manifest', this.getDestinyManifestVersion()],
+            ['destiny2 manifest', this.getDestiny2ManifestVersion()],
+            ['twilio', HealthController.twilio()],
+            ['destiny world', this.getWorldItem()],
+            ['destiny2 world', this.getWorld2Item()],
+        ];
+        const results = await processExternalPromisesWithTimeout(
+            checks.map(([, check]) => check),
+            CHECK_TIMEOUT,
+        );
+        let failures = 0;
+        const [documents, manifestVersion, manifest2Version, twilio, world, world2] = results.map(
+            ({ status, value, reason }, index) => {
+                if (status !== 'fulfilled') {
+                    failures += 1;
+                    log.error(
+                        {
+                            check: checks[index][0],
+                            message: status === 'timed-out' ? 'Timed out' : reason?.message,
+                        },
+                        'Health Check failure occurred.',
+                    );
+                }
 
-        const documents =
-            (await this.getDocumentCount().catch(err => HealthController.unhealthy(err))) || -1;
-        const manifestVersion =
-            (await this.getDestinyManifestVersion().catch(err =>
-                HealthController.unhealthy(err),
-            )) || notAvailable;
-        const manifest2Version =
-            (await this.getDestiny2ManifestVersion().catch(err =>
-                HealthController.unhealthy(err),
-            )) || notAvailable;
-        const twilio =
-            (await HealthController.twilio().catch(err => HealthController.unhealthy(err))) ||
-            notAvailable;
-        const world =
-            (await this.getWorldItem().catch(err => HealthController.unhealthy(err))) ||
-            notAvailable;
-        const world2 =
-            (await this.getWorld2Item().catch(err => HealthController.unhealthy(err))) ||
-            notAvailable;
+                return value;
+            },
+        );
 
         return {
             failures,
@@ -264,15 +268,15 @@ class HealthController {
                 // Bungie is down, not this service, so it never counts as
                 // a failure.
                 bungie: getCircuitBreakerStatus(),
-                documents,
-                twilio,
+                documents: documents || -1,
+                twilio: twilio || notAvailable,
                 destiny: {
-                    manifest: manifestVersion,
-                    world,
+                    manifest: manifestVersion || notAvailable,
+                    world: world || notAvailable,
                 },
                 destiny2: {
-                    manifest: manifest2Version,
-                    world: world2,
+                    manifest: manifest2Version || notAvailable,
+                    world: world2 || notAvailable,
                 },
             },
         };
