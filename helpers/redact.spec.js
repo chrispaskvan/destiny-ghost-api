@@ -122,8 +122,8 @@ describe('redact', () => {
 
     /**
      * Pino matches these paths case-sensitively. Node lower-cases what it
-     * parses off the wire, but `helpers/bitly.js` and `twilio/mms.service.js`
-     * build an `Authorization` header by hand.
+     * parses off the wire, but `twilio/mms.service.js` builds an
+     * `Authorization` header by hand.
      */
     describe('when a header is spelled with its conventional capital', () => {
         it('should censor it too', () => {

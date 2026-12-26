@@ -10,7 +10,6 @@ import Chance from 'chance';
 import TwilioController from './twilio.controller.js';
 import DestinyError from '../destiny/destiny.error.js';
 import ClaimCheck from '../helpers/claim-check.js';
-import getShortUrl from '../helpers/bitly.js';
 import subscriber from '../helpers/subscriber.js';
 import { recordConsent } from '../helpers/consent-marker.js';
 import { enqueueConsentChange } from './consent.queue.js';
@@ -27,7 +26,6 @@ import {
     STOP_REPLY,
 } from './twilio.constants.js';
 
-vi.mock('../helpers/bitly.js', () => ({ default: vi.fn() }));
 vi.mock('../helpers/claim-check.js', () => ({
     default: { advance: vi.fn() },
 }));
@@ -677,18 +675,13 @@ describe('TwilioController', () => {
         });
 
         describe('the more keyword', () => {
-            it('should shorten a light.gg link for the item last shown', async () => {
-                getShortUrl.mockResolvedValue('https://bit.ly/abc');
-
+            it('should link to light.gg for the item last shown', async () => {
                 const { message } = await twilioController.request({
                     body: inbound('more'),
                     cookies: { itemHash: '1274330687' },
                 });
 
-                expect(getShortUrl).toHaveBeenCalledWith(
-                    'https://www.light.gg/db/items/1274330687',
-                );
-                expect(message).toContain('https://bit.ly/abc');
+                expect(message).toBe('https://www.light.gg/db/items/1274330687');
             });
 
             it('should ask what, when no item has been shown yet', async () => {
@@ -698,7 +691,6 @@ describe('TwilioController', () => {
                 });
 
                 expect(message).toBe('More what?');
-                expect(getShortUrl).not.toHaveBeenCalled();
             });
         });
 

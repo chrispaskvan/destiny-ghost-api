@@ -89,10 +89,6 @@ vi.mock('rate-limiter-flexible', () => ({
     RateLimiterRes: MockRateLimiterRes,
 }));
 
-vi.mock('../helpers/bitly.js', () => ({
-    default: vi.fn().mockResolvedValue('https://bit.ly/short'),
-}));
-
 /**
  * twilio.controller.js imports ClaimCheck, which imports helpers/cache.js.
  * cache.js connects to Redis at module load time, which hangs/fails in a
@@ -1154,7 +1150,9 @@ describe('TwilioRouter', () => {
                         try {
                             expect(res.statusCode).toEqual(StatusCodes.OK);
                             expect(req.cookies).toEqual({ itemHash: 'test-item-hash' });
-                            expect(res._getData()).toContain('bit.ly/short');
+                            expect(res._getData()).toContain(
+                                'https://www.light.gg/db/items/test-item-hash',
+                            );
                             done();
                         } catch (err) {
                             reject(err);

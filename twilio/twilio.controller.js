@@ -6,7 +6,6 @@
  * @author Chris Paskvan
  */
 import ClaimCheck from '../helpers/claim-check.js';
-import getShortUrl from '../helpers/bitly.js';
 import log from '../helpers/log.js';
 import DestinyError from '../destiny/destiny.error.js';
 import { getXurWeapons } from '../destiny2/xur-inventory.js';
@@ -251,11 +250,9 @@ class TwilioController {
      */
     static async getMore(itemHash, cookies = {}) {
         if (itemHash) {
-            const shortURL = await getShortUrl(`https://www.light.gg/db/items/${itemHash}`);
-
             return {
                 cookies,
-                message: `light.gg\n${shortURL}`,
+                message: `https://www.light.gg/db/items/${itemHash}`,
             };
         }
 
