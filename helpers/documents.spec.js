@@ -2,7 +2,6 @@
  * Document Tests
  */
 import { describe, expect, it, vi } from 'vitest';
-import QueryBuilder from './queryBuilder.js';
 import Documents from './documents.js';
 
 describe('Documents', () => {
@@ -50,13 +49,14 @@ describe('Documents', () => {
 
         expect(createdDocumentId).toBeDefined();
 
-        const qb = new QueryBuilder();
-
-        qb.where('SmsSid', document.SmsSid);
-
-        const [fetchedDocument] = await documentService.getDocuments(collectionId, qb.getQuery(), {
-            partitionKey: document.To,
-        });
+        const [fetchedDocument] = await documentService.getDocuments(
+            collectionId,
+            {
+                query: 'SELECT * FROM root r WHERE r.SmsSid = @SmsSid',
+                parameters: [{ name: '@SmsSid', value: document.SmsSid }],
+            },
+            { partitionKey: document.To },
+        );
 
         expect(fetchedDocument).toBeDefined();
         expect(fetchedDocument.id).toEqual(createdDocumentId);
