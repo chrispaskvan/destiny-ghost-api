@@ -820,6 +820,37 @@
           }
         }
       }
+    },
+    "/ready": {
+      "get": {
+        "summary": "Find out whether this instance is ready for traffic.",
+        "operationId": "getReady",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "The first load of the manifests has finished, whether or not it succeeded."
+          },
+          "503": {
+            "description": "The manifests are still loading."
+          }
+        }
+      }
+    },
+    "/ping": {
+      "get": {
+        "summary": "Find out whether this instance is answering requests.",
+        "operationId": "ping",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns the current time in milliseconds since the Unix epoch."
+          }
+        }
+      }
     }
   }
 }

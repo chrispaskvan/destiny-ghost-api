@@ -52,6 +52,20 @@ const loaders = {
          * before the manifests have loaded, and item searches fail until then.
          *
          * Registered ahead of the routes, whose rate limiter waits on Redis.
+         *
+         * @openapi
+         * paths:
+         *  /ready:
+         *    get:
+         *      summary: Find out whether this instance is ready for traffic.
+         *      operationId: getReady
+         *      tags:
+         *        - Health
+         *      responses:
+         *        200:
+         *          description: The first load of the manifests has finished, whether or not it succeeded.
+         *        503:
+         *          description: The manifests are still loading.
          */
         app.get('/ready', (_req, res) => {
             const ready = manifests.isReady;
@@ -88,6 +102,19 @@ const loaders = {
             res.sendFile(path.join(`${directory}/../signIn.html`));
         });
 
+        /**
+         * @openapi
+         * paths:
+         *  /ping:
+         *    get:
+         *      summary: Find out whether this instance is answering requests.
+         *      operationId: ping
+         *      tags:
+         *        - Health
+         *      responses:
+         *        200:
+         *          description: Returns the current time in milliseconds since the Unix epoch.
+         */
         app.get('/ping', (_req, res) => {
             res.json({
                 pong: Temporal.Now.instant().epochMilliseconds,
