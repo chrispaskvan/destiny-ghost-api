@@ -11,9 +11,10 @@ class Manifests {
     }
 
     /**
-     * True once the first update of both manifests has finished, whether or
-     * not it succeeded: without Bungie the rest of the API still works, and
-     * waiting for it would block every deploy during an outage.
+     * True once the first update and load of both manifests have finished,
+     * whether or not they succeeded: without Bungie the rest of the API
+     * still works, and waiting for it would block every deploy during an
+     * outage.
      *
      * @returns {boolean}
      */
@@ -47,6 +48,13 @@ class Manifests {
         const results = await Promise.allSettled([
             Manifests.#upsertManifest(this.destinyService, this.worldRepository),
             Manifests.#upsertManifest(this.destiny2Service, this.world2Repository),
+        ]);
+
+        // A manifest already on disk began loading when its world was built, and
+        // an update that finds it current returns without waiting for that.
+        await Promise.allSettled([
+            this.worldRepository.bootstrapped,
+            this.world2Repository.bootstrapped,
         ]);
 
         this.#isReady = true;

@@ -15,6 +15,7 @@ describe('Manifests', () => {
         service.getManifest.mockResolvedValue({ data: { manifest: {} } });
         world.updateManifest.mockReset().mockResolvedValue();
         world2.updateManifest.mockReset().mockResolvedValue();
+        world2.bootstrapped = Promise.resolve();
         manifests = new Manifests({
             destinyService: service,
             destiny2Service: service,
@@ -39,6 +40,23 @@ describe('Manifests', () => {
         expect(manifests.isReady).toBe(false);
 
         slow.resolve();
+        await update;
+
+        expect(manifests.isReady).toBe(true);
+    });
+
+    it('should wait for a manifest already on disk, which an update leaves loading', async () => {
+        const load = Promise.withResolvers();
+
+        world2.bootstrapped = load.promise;
+
+        const update = manifests.upsertManifests();
+
+        await vi.waitFor(() => expect(world2.updateManifest).toHaveBeenCalled());
+        await new Promise(resolve => setImmediate(resolve));
+        expect(manifests.isReady).toBe(false);
+
+        load.reject(new Error('Not a database'));
         await update;
 
         expect(manifests.isReady).toBe(true);

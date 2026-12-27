@@ -7,7 +7,14 @@ const manifests = vi.hoisted(() => ({ isReady: false, upsertManifests: vi.fn() }
 
 vi.mock('./express.js', () => ({ default: vi.fn() }));
 vi.mock('./routes.js', () => ({
-    default: () => ({ manifests, routes: Router(), world2: {} }),
+    default: () => {
+        const routes = Router();
+
+        // Stands in for the rate limiter, which every route here waits on
+        routes.use((_req, res) => res.sendStatus(StatusCodes.TOO_MANY_REQUESTS));
+
+        return { manifests, routes, world2: {} };
+    },
 }));
 vi.mock('../helpers/performance.js', () => ({
     default: { enable: vi.fn() },

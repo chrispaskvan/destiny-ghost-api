@@ -44,6 +44,21 @@ const loaders = {
          */
         const { manifests, routes, world2 } = Routes();
 
+        /**
+         * Whether this instance should be given traffic yet. Azure pings
+         * WEBSITE_WARMUP_PATH until it answers with one of
+         * WEBSITE_WARMUP_STATUSES, and the old container keeps serving
+         * meanwhile. Its default, any answer at all, comes about a minute
+         * before the manifests have loaded, and item searches fail until then.
+         *
+         * Registered ahead of the routes, whose rate limiter waits on Redis.
+         */
+        app.get('/ready', (_req, res) => {
+            const ready = manifests.isReady;
+
+            res.status(ready ? StatusCodes.OK : StatusCodes.SERVICE_UNAVAILABLE).json({ ready });
+        });
+
         app.use('/', routes);
 
         /**
@@ -77,19 +92,6 @@ const loaders = {
             res.json({
                 pong: Temporal.Now.instant().epochMilliseconds,
             });
-        });
-
-        /**
-         * Whether this instance should be given traffic yet. Azure pings
-         * WEBSITE_WARMUP_PATH until it answers with one of
-         * WEBSITE_WARMUP_STATUSES, and the old container keeps serving
-         * meanwhile. Its default, any answer at all, comes about a minute
-         * before the manifests have loaded, and item searches fail until then.
-         */
-        app.get('/ready', (_req, res) => {
-            const ready = manifests.isReady;
-
-            res.status(ready ? StatusCodes.OK : StatusCodes.SERVICE_UNAVAILABLE).json({ ready });
         });
 
         app.use(errorMiddleware);
