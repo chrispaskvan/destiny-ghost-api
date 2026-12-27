@@ -1,4 +1,3 @@
-// @ts-check
 import { createId } from '@paralleldrive/cuid2';
 import boundedCommand from './bounded-cache.js';
 import log from './log.js';

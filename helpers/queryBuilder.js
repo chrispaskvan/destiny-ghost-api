@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A single named parameter substituted into the query text produced by
  * getQuery().

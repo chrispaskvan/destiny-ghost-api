@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A validation rule holding each operation to one top-level field.
  *

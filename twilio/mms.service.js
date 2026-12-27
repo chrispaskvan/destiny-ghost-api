@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for downloading and processing MMS media attachments.
  *

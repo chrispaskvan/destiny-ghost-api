@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Run a command, and if it has not finished within the limit, stop it and
  * everything it started (#783).

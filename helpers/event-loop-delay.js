@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * How long the event loop was late to run a timer. Synchronous work - JSON
  * parsing, a CPU-bound loop, garbage collection reading pages back from swap -

@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * MCP over Streamable HTTP, 2026-07-28 revision only.
  *

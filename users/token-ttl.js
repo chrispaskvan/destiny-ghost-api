@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * How long a verification token stays valid, in seconds.
  *

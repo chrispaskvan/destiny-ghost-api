@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Notification Error Class
  */

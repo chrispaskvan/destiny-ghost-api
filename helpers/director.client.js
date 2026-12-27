@@ -1,4 +1,3 @@
-// @ts-check
 import { post } from './request.js';
 
 class DirectorClient {

@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A verification message that was not sent because a limit on where it was
  * going was spent (see `helpers/verification-limits.js`).

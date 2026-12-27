@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for interacting with the Bungie Destiny web API.
  *

@@ -1,4 +1,3 @@
-// @ts-check
 import { realpathSync } from 'node:fs';
 import { normalize, resolve, sep } from 'node:path';
 

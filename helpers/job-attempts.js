@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Where a BullMQ job stands against its attempts, in one place for everything
  * that reports on it - the exhausted-retries metric and the claim check - so

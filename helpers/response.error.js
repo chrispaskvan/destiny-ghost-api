@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The error thrown for a non-ok HTTP response, carrying its status and body.
  */

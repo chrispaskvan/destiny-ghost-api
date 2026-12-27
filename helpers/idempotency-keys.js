@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Idempotency keys for asynchronous operations.
  *

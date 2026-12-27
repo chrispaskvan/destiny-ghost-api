@@ -1,4 +1,3 @@
-// @ts-check
 import { createRequire } from 'node:module';
 import configuration from './config.js';
 import log from './log.js';

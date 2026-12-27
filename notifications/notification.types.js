@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The notification types there is a sender for: the only ones offered on a
  * profile, accepted by the notification routes, or queued.

@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Why a broadcast failed, in words written for whoever reads its progress.
  *

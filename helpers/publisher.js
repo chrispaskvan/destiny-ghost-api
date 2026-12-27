@@ -6,7 +6,6 @@
  * @author Chris Paskvan
  * @requires azure
  */
-// @ts-check
 import { Queue, QueueEvents } from 'bullmq';
 import applicationInsights from './application-insights.js';
 import closeAll from './close-all.js';

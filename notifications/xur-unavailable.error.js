@@ -1,4 +1,3 @@
-// @ts-check
 import DestinyError from '../destiny/destiny.error.js';
 
 /**

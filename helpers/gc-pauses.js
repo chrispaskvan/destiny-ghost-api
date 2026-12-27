@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Logs garbage collection pauses long enough to stall requests.
  *

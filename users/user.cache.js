@@ -1,5 +1,3 @@
-// @ts-check
-
 /**
  * A minimal pointer stored under phone-number and email-address cache keys.
  * The full user object is stored under the displayName+membershipType key.

@@ -8,7 +8,6 @@
  * @requires pino
  * @requires cuid
  */
-// @ts-check
 import { createRequire } from 'node:module';
 import { createId } from '@paralleldrive/cuid2';
 import { stdSerializers } from 'pino';

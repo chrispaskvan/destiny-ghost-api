@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * An error of our own that means "try the job again later" (#719). It marks
  * itself `retryable`, which `isTransientError` honours, so every caller that

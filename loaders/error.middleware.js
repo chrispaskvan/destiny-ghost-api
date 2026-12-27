@@ -1,4 +1,3 @@
-// @ts-check
 import { StatusCodes, getReasonPhrase } from 'http-status-codes';
 
 import DestinyError from '../destiny/destiny.error.js';

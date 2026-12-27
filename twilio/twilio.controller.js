@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for handling Twilio requests and responses.
  *

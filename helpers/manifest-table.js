@@ -1,4 +1,3 @@
-// @ts-check
 import { LRUCache as LruCache } from 'lru-cache';
 
 /**

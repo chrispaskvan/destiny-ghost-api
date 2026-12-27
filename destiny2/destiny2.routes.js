@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Created by chris on 9/25/15.
  */

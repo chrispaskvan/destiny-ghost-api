@@ -1,4 +1,4 @@
-// @ts-check
+// @ts-expect-error -- fengari ships no types, and none are published
 import fengari from 'fengari';
 import luaparse from 'luaparse';
 

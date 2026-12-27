@@ -1,6 +1,7 @@
 {
     "compilerOptions": {
-        "checkJs": false,
+        "checkJs": true,
+        "maxNodeModuleJsDepth": 0,
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
         "target": "ESNext",
@@ -8,5 +9,5 @@
         "strict": true
     },
     "include": ["./**/*.js"],
-    "exclude": ["node_modules", "coverage"]
+    "exclude": ["node_modules", "coverage", "**/*.spec.js", "**/*.test.js"]
 }

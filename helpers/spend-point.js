@@ -1,4 +1,3 @@
-// @ts-check
 import { RateLimiterRes } from 'rate-limiter-flexible';
 
 /**

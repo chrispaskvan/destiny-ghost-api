@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Daily limits on what one number's texts can make the service spend.
  *

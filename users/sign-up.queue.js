@@ -4,7 +4,6 @@
  * @module SignUpQueue
  * @summary Answer sign-up before doing the work, so timing can't reveal a conflict.
  */
-// @ts-check
 import { setTimeout as delay } from 'node:timers/promises';
 import { Queue } from 'bullmq';
 import client from '../helpers/jobs.js';

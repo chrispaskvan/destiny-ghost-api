@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * What we know about one recipient's send for one operation, kept so a retry
  * can tell a message Twilio already took from one it never saw (#719).

@@ -1,4 +1,3 @@
-// @ts-check
 import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
 

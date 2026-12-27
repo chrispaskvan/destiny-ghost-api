@@ -1,4 +1,3 @@
-// @ts-check
 import { RateLimiterQueue, RateLimiterRedis } from 'rate-limiter-flexible';
 import client from './cache.js';
 

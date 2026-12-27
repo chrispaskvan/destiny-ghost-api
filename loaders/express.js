@@ -1,4 +1,3 @@
-// @ts-check
 import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
@@ -49,7 +48,7 @@ export default app => {
             parameterLimit: 51,
         }),
     );
-    app.use(/** @type {import('express').RequestHandler} */ (compression()));
+    app.use(compression());
     app.use(
         helmet.crossOriginResourcePolicy({
             policy: 'cross-origin',

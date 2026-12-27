@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Evaluate an `If-Modified-Since` precondition (RFC 9110 §13.1.3).
  *

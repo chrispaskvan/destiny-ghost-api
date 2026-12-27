@@ -1,4 +1,3 @@
-// @ts-check
 import { createClient } from 'redis';
 import configuration from './config.js';
 import log from './log.js';

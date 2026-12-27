@@ -1,5 +1,3 @@
-// @ts-check
-
 /**
  * Wait for every close to settle, then report any that failed.
  *

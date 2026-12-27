@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The Bungie platform values this application signs users in on, a subset of
  * Bungie's `BungieMembershipType` enum.

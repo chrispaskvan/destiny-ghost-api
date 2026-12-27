@@ -1,4 +1,3 @@
-// @ts-check
 import { UnrecoverableError } from 'bullmq';
 import pLimit from 'p-limit';
 import publisher from '../helpers/publisher.js';
