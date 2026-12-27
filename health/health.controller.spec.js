@@ -4,6 +4,7 @@ import { getHeapStatistics } from 'node:v8';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from '../helpers/request.js';
 import applicationInsights from '../helpers/application-insights.js';
+import log from '../helpers/log.js';
 import HealthController from './health.controller.js';
 import manifestResponse from '../mocks/manifestResponse.json';
 import manifest2Response from '../mocks/manifest2Response.json';
@@ -234,6 +235,19 @@ describe('HealthController', () => {
             expect(failures).toEqual(2);
             expect(health.destiny.world).toEqual('N/A');
             expect(health.destiny2.world).toEqual('N/A');
+        });
+
+        it('should log which check failed and why', async () => {
+            log.error.mockClear();
+
+            await healthController.getHealth();
+
+            expect(log.error.mock.calls).toEqual(
+                ['destiny world', 'destiny2 world'].map(check => [
+                    { check, reason: 'The Destiny manifest is still loading' },
+                    'Health Check failure occurred.',
+                ]),
+            );
         });
     });
 
