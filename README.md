@@ -107,7 +107,7 @@ I'm a huge fan of learning new [architecture patterns](https://github.com/nodesh
 * Observability headers:
   * I support using the X-Request-Id and X-Trace-Id headers for observability. I plan to use OpenTelemetry for distributed tracing.
 * Dependency timings and runtime metrics:
-  * This service relies on external services. Every request's log line shows the time spent on each outbound host and on DNS, gathered through Node's diagnostics_channel so it's cheap enough for production. /health/metrics reports event-loop delay percentiles, and long GC pauses are logged.
+  * This service relies on external services. Every request's log line shows the time spent on each outbound host and on DNS, gathered through Node's diagnostics_channel so it's cheap enough for production. /health/metrics reports event-loop delay percentiles and how busy the loop was beside the CPU time it used, and long GC pauses are logged.
 * HTTP request streaming and paginated responses for fetching inventory:
   * I wanted an example of how to stream data from an API and paginate the results.
 * GRPC server for fetching inventory data:

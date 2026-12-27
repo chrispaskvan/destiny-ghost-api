@@ -428,5 +428,22 @@ describe('HealthController', () => {
                 value: memory.percentageOfMemoryLimit,
             });
         });
+
+        it('should return and log event-loop utilization, without tracking it', async () => {
+            applicationInsights.trackMetric.mockClear();
+
+            const { eventLoopUtilization } = await new HealthController().getMetrics();
+
+            expect(eventLoopUtilization).toEqual({
+                utilization: expect.any(Number),
+                active: expect.any(Number),
+                cpu: expect.any(Number),
+            });
+            expect(log.info).toHaveBeenLastCalledWith(
+                expect.objectContaining({ eventLoopUtilization }),
+                'Memory Statistics',
+            );
+            expect(applicationInsights.trackMetric).toHaveBeenCalledTimes(2);
+        });
     });
 });
