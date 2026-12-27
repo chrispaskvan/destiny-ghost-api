@@ -62,6 +62,32 @@ describe('Manifests', () => {
         expect(manifests.isReady).toBe(true);
     });
 
+    /**
+     * Until something handles it, a rejected load is an unhandled rejection,
+     * which start.js ends the process for.
+     */
+    it('should survive a load that fails before Bungie answers', async () => {
+        const unhandled = vi.fn();
+        const answer = Promise.withResolvers();
+
+        process.on('unhandledRejection', unhandled);
+        service.getManifest.mockReturnValue(answer.promise);
+        world2.bootstrapped = Promise.reject(new Error('Not a database'));
+
+        try {
+            const update = manifests.upsertManifests();
+
+            await new Promise(resolve => setImmediate(resolve));
+            answer.resolve({ data: { manifest: {} } });
+            await update;
+        } finally {
+            process.off('unhandledRejection', unhandled);
+        }
+
+        expect(unhandled).not.toHaveBeenCalled();
+        expect(manifests.isReady).toBe(true);
+    });
+
     it('should be ready when an update fails, so a Bungie outage cannot block a deploy', async () => {
         service.getManifest.mockRejectedValue(new Error('Bungie is down'));
 
