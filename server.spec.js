@@ -22,6 +22,7 @@ const {
     logInfo,
     logError,
     readStartupEventLoopDelay,
+    readEventLoopUtilization,
 } = vi.hoisted(() => ({
     createServer: vi.fn(),
     createTerminus: vi.fn(),
@@ -42,6 +43,7 @@ const {
     logInfo: vi.fn(),
     logError: vi.fn(),
     readStartupEventLoopDelay: vi.fn(),
+    readEventLoopUtilization: vi.fn(),
 }));
 
 vi.mock('node:http', () => ({ createServer }));
@@ -63,6 +65,7 @@ vi.mock('./helpers/process-external-promises-with-timeout.js', () => ({
 vi.mock('./helpers/application-insights.js', () => ({ default: { trackMetric } }));
 vi.mock('./helpers/log.js', () => ({ default: { info: logInfo, error: logError } }));
 vi.mock('./helpers/event-loop-delay.js', () => ({ readStartupEventLoopDelay }));
+vi.mock('./helpers/event-loop-utilization.js', () => ({ default: readEventLoopUtilization }));
 
 const world2 = { items: [] };
 const workers = [subscriberClose];
@@ -141,6 +144,18 @@ describe('startServer once listening', () => {
             }),
             'HTTP server is listening',
         );
+    });
+
+    it("should discard startup's event-loop utilization, once startup is over", async () => {
+        const startup = Promise.withResolvers();
+
+        readStartupEventLoopDelay.mockReturnValue(startup.promise);
+        await startServer();
+        expect(readEventLoopUtilization).not.toHaveBeenCalled();
+
+        startup.resolve(startupDelay);
+        await vi.waitFor(() => expect(logInfo).toHaveBeenCalled());
+        expect(readEventLoopUtilization).toHaveBeenCalledOnce();
     });
 
     /**

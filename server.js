@@ -11,6 +11,7 @@ import { createTerminus } from '@godaddy/terminus';
 
 import applicationInsights from './helpers/application-insights.js';
 import { readStartupEventLoopDelay } from './helpers/event-loop-delay.js';
+import readEventLoopUtilization from './helpers/event-loop-utilization.js';
 import cache from './helpers/cache.js';
 import jobs from './helpers/jobs.js';
 import log from './helpers/log.js';
@@ -178,6 +179,9 @@ const startServer = async ({ grpc = false } = {}) => {
          * since listening can come in the same turn as the startup it covers.
          */
         const eventLoopDelay = await readStartupEventLoopDelay();
+
+        // Discarded, so /health/metrics starts from here too
+        readEventLoopUtilization();
 
         applicationInsights.trackMetric({ name: 'startup-time', value: duration });
         applicationInsights.trackMetric({

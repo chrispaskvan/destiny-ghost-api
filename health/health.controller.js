@@ -13,6 +13,7 @@ import { get } from '../helpers/request.js';
 import { getCircuitBreakerStatus } from '../helpers/bungie.request.js';
 import applicationInsights from '../helpers/application-insights.js';
 import readEventLoopDelay from '../helpers/event-loop-delay.js';
+import readEventLoopUtilization from '../helpers/event-loop-utilization.js';
 import log from '../helpers/log.js';
 import processExternalPromisesWithTimeout from '../helpers/process-external-promises-with-timeout.js';
 
@@ -169,6 +170,8 @@ class HealthController {
         const Controller = /** @type {typeof HealthController} */ (this.constructor);
         const memory = Controller.getMemoryUsage();
         const loopDelay = Controller.getEventLoopDelay();
+        // Logged but not tracked, to keep custom metrics few
+        const eventLoopUtilization = readEventLoopUtilization();
 
         applicationInsights.trackMetric({
             name: 'Percentage of Memory Limit',
@@ -183,11 +186,12 @@ class HealthController {
             {
                 memory,
                 eventLoopDelay: loopDelay,
+                eventLoopUtilization,
             },
             'Memory Statistics',
         );
 
-        return { memory, eventLoopDelay: loopDelay };
+        return { memory, eventLoopDelay: loopDelay, eventLoopUtilization };
     }
 
     static async twilio() {
