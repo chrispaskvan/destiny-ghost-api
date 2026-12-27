@@ -50,12 +50,14 @@ import log from './log.js';
  * table lives on the worker's connection to one manifest, so each worker
  * builds it once per manifest: ~350 ms over 30,000 items, after which a
  * search takes ~1.3 ms - against ~290 ms for json_extract over every row's
- * JSON on each search. It also carries each item's type, for the search to
- * filter on, and each hash, for bootstrap to check against `id`.
+ * JSON on each search. It also carries each item's name as written and its
+ * type, for the search to group by and filter on, and each hash, for
+ * bootstrap to check against `id`.
  */
 const itemNames = `CREATE TEMP TABLE item_names AS
     SELECT id, json_extract(json, '$.hash') AS hash,
         lower_unicode(json_extract(json, '$.displayProperties.name')) AS name,
+        json_extract(json, '$.displayProperties.name') AS display_name,
         json_extract(json, '$.itemType') AS type
     FROM DestinyInventoryItemDefinition ORDER BY rowid`;
 
@@ -275,7 +277,7 @@ class World2 extends World {
             `SELECT d.json FROM (
                     SELECT id, min(rowid) AS position FROM temp.item_names
                     WHERE type IN (2, 3) AND instr(name, ?) > 0
-                    GROUP BY name ORDER BY position LIMIT ?
+                    GROUP BY display_name ORDER BY position LIMIT ?
                 ) n
                 JOIN DestinyInventoryItemDefinition d ON d.id = n.id
                 ORDER BY n.position`,

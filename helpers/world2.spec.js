@@ -348,6 +348,21 @@ describe('when items and vendors are read from the manifest', () => {
             expect((await world.getItemByName('a')).map(({ hash }) => hash)).toEqual([2, 3]);
         });
 
+        it('should keep names that differ only by case, as the reply lists them', async () => {
+            const world = await loadItems(
+                'cases.content',
+                ['Nightshade', 'NIGHTSHADE', 'Nightshade'].map((name, index) => ({
+                    hash: index + 1,
+                    displayProperties: { name },
+                    itemType: 3,
+                })),
+            );
+
+            expect((await world.getItemByName('nightshade')).map(({ hash }) => hash)).toEqual([
+                1, 2,
+            ]);
+        });
+
         it('should stop at 100 names, the first in table order', async () => {
             // Named in reverse, so the first by name aren't the first in the table
             const itemRows = Array.from({ length: 105 }, (_, index) => ({
