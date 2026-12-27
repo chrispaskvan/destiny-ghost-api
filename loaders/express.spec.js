@@ -139,7 +139,9 @@ describe('Express session and webhook boundaries', () => {
     it('sends the security headers', async () => {
         const res = await request('/ping');
 
-        expect(res.getHeader('Strict-Transport-Security')).toMatch(/^max-age=[1-9]\d*/);
+        expect(res.getHeader('Strict-Transport-Security')).toBe(
+            'max-age=31536000; includeSubDomains',
+        );
         expect(res.getHeader('X-Content-Type-Options')).toBe('nosniff');
         expect(res.getHeader('Cross-Origin-Resource-Policy')).toBe('cross-origin');
     });
