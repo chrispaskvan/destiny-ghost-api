@@ -93,17 +93,17 @@ export default app => {
      * round trip: Twilio webhooks; liveness and health, which can then report
      * diagnostics during a store outage; the API docs, each of whose
      * static assets otherwise waited on a session it did not use; and Azure's
-     * warm-up probe, /robots933456.txt. A new container takes traffic only
-     * once that probe answers; on one deploy every attempt waited on the
-     * session store past the 5-second timeout while the container was still
-     * starting, and the old container kept serving.
+     * warm-up probe, /ready or by default /robots933456.txt. A new container
+     * takes traffic only once that probe answers; on one deploy every attempt
+     * waited on the session store past the 5-second timeout while the container
+     * was still starting, and the old container kept serving.
      *
      * @param {import('express').Request} req
      * @param {import('express').Response} res
      */
     const isSessionless = (req, res) =>
         res.locals.isTwilioWebhook ||
-        /^\/(?:docs|health|ping|robots933456\.txt)(?:\/|$)/i.test(req.path);
+        /^\/(?:docs|health|ping|ready|robots933456\.txt)(?:\/|$)/i.test(req.path);
 
     app.use((req, res, next) => {
         if (isSessionless(req, res)) {

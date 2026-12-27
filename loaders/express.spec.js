@@ -87,19 +87,23 @@ describe('Express session and webhook boundaries', () => {
         },
     );
 
-    it.each(['/docs', '/docs/swagger-ui.css', '/health/metrics', '/ping', '/robots933456.txt'])(
-        'serves %s without loading a session even when the store throws',
-        async path => {
-            sessionMiddleware.mockImplementation((_req, _res, next) =>
-                next(new Error('Redis unavailable')),
-            );
+    it.each([
+        '/docs',
+        '/docs/swagger-ui.css',
+        '/health/metrics',
+        '/ping',
+        '/ready',
+        '/robots933456.txt',
+    ])('serves %s without loading a session even when the store throws', async path => {
+        sessionMiddleware.mockImplementation((_req, _res, next) =>
+            next(new Error('Redis unavailable')),
+        );
 
-            const res = await request(path);
+        const res = await request(path);
 
-            expect(res.statusCode).toBe(200);
-            expect(sessionMiddleware).not.toHaveBeenCalled();
-        },
-    );
+        expect(res.statusCode).toBe(200);
+        expect(sessionMiddleware).not.toHaveBeenCalled();
+    });
 
     it.each(['/users', '/director', '/twilio-other', '/docsify', '/robots933456.txtx'])(
         'still requires a session for %s',
