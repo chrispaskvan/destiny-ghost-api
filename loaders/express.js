@@ -54,6 +54,8 @@ export default app => {
             policy: 'cross-origin',
         }),
     );
+    app.use(helmet.hsts());
+    app.use(helmet.noSniff());
 
     /**
      * Disable etag and x-powered-by headers.

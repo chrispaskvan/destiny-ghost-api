@@ -31,9 +31,6 @@ vi.mock('../helpers/httpLog.js', () => ({ default: httpLog }));
 vi.mock('../helpers/log.js', () => ({ contextMiddleware }));
 vi.mock('compression', () => ({ default: () => (_req, _res, next) => next() }));
 vi.mock('cors', () => ({ default: () => (_req, _res, next) => next() }));
-vi.mock('helmet', () => ({
-    default: { crossOriginResourcePolicy: () => (_req, _res, next) => next() },
-}));
 
 describe('Express session and webhook boundaries', () => {
     let app;
@@ -138,6 +135,14 @@ describe('Express session and webhook boundaries', () => {
             expect(sessionMiddleware).not.toHaveBeenCalled();
         },
     );
+
+    it('sends the security headers', async () => {
+        const res = await request('/ping');
+
+        expect(res.getHeader('Strict-Transport-Security')).toMatch(/^max-age=[1-9]\d*/);
+        expect(res.getHeader('X-Content-Type-Options')).toBe('nosniff');
+        expect(res.getHeader('Cross-Origin-Resource-Policy')).toBe('cross-origin');
+    });
 
     it('applies smaller webhook parser limits before global parsers', async () => {
         await request('/twilio/destiny/r');
