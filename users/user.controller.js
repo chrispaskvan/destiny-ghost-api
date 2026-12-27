@@ -85,7 +85,7 @@ import notificationTypes from '../notifications/notification.types.js';
  * - a STOP or START for the number that the stored documents may not hold yet
  * (see `helpers/consent-marker.js`)
  * @property {import('./user.service.js').default} userService
- * @property {import('../helpers/world2.js').default} worldRepository
+ * @property {import('../helpers/world.js').default} worldRepository
  */
 
 /**

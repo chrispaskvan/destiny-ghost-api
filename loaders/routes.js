@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Route Definitions
  */
@@ -86,7 +87,13 @@ export default () => {
     const userCache = new UserCache({ client });
     const userService = new UserService({
         cacheService: userCache,
-        client: messageClient,
+        /**
+         * Cast because the client has no top-level `phoneNumbers`, which only
+         * UserService#getPhoneNumberType calls, and nothing reaches that.
+         */
+        client: /** @type {import('../users/user.service.js').TwilioClient} */ (
+            /** @type {unknown} */ (messageClient)
+        ),
         documentService: documents,
     });
 
@@ -131,7 +138,7 @@ export default () => {
     routes.use('/docs', serve);
     routes.get(
         '/docs',
-        setup(JSON.parse(readFileSync('./openapi.json')), {
+        setup(JSON.parse(readFileSync('./openapi.json', 'utf8')), {
             explorer: false,
         }),
     );
@@ -140,7 +147,6 @@ export default () => {
      * Routes
      */
     const destinyRouter = DestinyRouter({
-        authenticationController,
         destinyService,
         userService,
         worldRepository: world,
@@ -211,10 +217,11 @@ export default () => {
             rootValue: root,
             validationRules: [maxRootFields],
             context: ({ raw: req }) => {
-                const {
-                    session: { displayName, membershipType },
-                } = req;
-                const isAdministrator = authenticationController.constructor.isAdministrator({
+                const { displayName, membershipType } =
+                    /** @type {import('../users/user.routes.js').AuthenticatedSessionData} */ (
+                        /** @type {unknown} */ (req.session)
+                    );
+                const isAdministrator = AuthenticationController.isAdministrator({
                     displayName,
                     membershipType,
                 });

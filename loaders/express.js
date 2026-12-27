@@ -1,3 +1,4 @@
+// @ts-check
 import compression from 'compression';
 import cors from 'cors';
 import express from 'express';
@@ -12,6 +13,11 @@ import safeReviver from '../helpers/safe-reviver.js';
 import store from '../helpers/store.js';
 import { twilioPreflightMiddleware } from '../helpers/rate-limiter.middleware.js';
 
+/**
+ * Attach the middleware every request passes through.
+ *
+ * @param {import('express').Express} app
+ */
 export default app => {
     if (process.env.NODE_ENV === 'production') {
         app.set('trust proxy', 1);
@@ -43,7 +49,7 @@ export default app => {
             parameterLimit: 51,
         }),
     );
-    app.use(compression());
+    app.use(/** @type {import('express').RequestHandler} */ (compression()));
     app.use(
         helmet.crossOriginResourcePolicy({
             policy: 'cross-origin',
@@ -65,14 +71,16 @@ export default app => {
     app.use(
         cors({
             ...corsOptions,
-            exposedHeaders: [...new Set([].concat(exposedHeaders ?? [], 'ETag'))],
+            exposedHeaders: [
+                ...new Set(/** @type {string[]} */ ([]).concat(exposedHeaders ?? [], 'ETag')),
+            ],
         }),
     );
 
     /**
      * Attach Session
      */
-    const domain = `.${process.env.DOMAIN.split('.').slice(-2).join('.')}`;
+    const domain = `.${/** @type {string} */ (process.env.DOMAIN).split('.').slice(-2).join('.')}`;
     const ghostSession = session({
         cookie: {
             domain,
@@ -120,7 +128,9 @@ export default app => {
      */
     app.use((req, res, next) => {
         if (!isSessionless(req, res) && !req.session) {
-            const error = new Error('Session store unavailable.');
+            const error = /** @type {Error & { statusCode?: number }} */ (
+                new Error('Session store unavailable.')
+            );
 
             error.statusCode = StatusCodes.SERVICE_UNAVAILABLE;
 
