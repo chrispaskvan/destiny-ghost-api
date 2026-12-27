@@ -4,7 +4,6 @@
  * @module BroadcastQueue
  * @summary Record a broadcast durably before it is acknowledged.
  */
-// @ts-check
 import { Queue } from 'bullmq';
 import client from '../helpers/jobs.js';
 import context from '../helpers/async-context.js';

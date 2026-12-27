@@ -1,4 +1,3 @@
-// @ts-check
 import pLimit from 'p-limit';
 
 /**

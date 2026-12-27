@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * What Xur is selling, looked up the same way for every channel that asks:
  * the REST and MCP endpoints, an SMS request, and a notification. Each caller

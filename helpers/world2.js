@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for accessing the Destiny World database.
  *

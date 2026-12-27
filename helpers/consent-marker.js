@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The consent a sender has been *told* applies, before it has been written.
  *

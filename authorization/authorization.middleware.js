@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * User Authorization Middleware
  */

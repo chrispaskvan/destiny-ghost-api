@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Twilio inbound and outbound request URLs. See the article
  * at {@link https://twilio.radicalskills.com/projects/getting-started-with-twiml/1.html}

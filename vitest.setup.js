@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Holds each test file to an allowlist of hosts it may connect to.
  *

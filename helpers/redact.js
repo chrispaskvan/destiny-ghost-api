@@ -5,7 +5,6 @@
  * @summary Central, defense-in-depth redaction for Pino.
  * @author Chris Paskvan
  */
-// @ts-check
 
 /**
  * What a redacted value is replaced with. Distinct from an absent field on

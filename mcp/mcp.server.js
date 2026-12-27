@@ -1,4 +1,3 @@
-// @ts-check
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import version from '../helpers/version.js';

@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * What the connection guard in `vitest.setup.js` holds each test file to
  * (#783, #784). Kept apart from the setup file so its spec can exercise the

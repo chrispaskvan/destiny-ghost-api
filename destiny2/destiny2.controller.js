@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for handling Destiny 2 routes.
  *

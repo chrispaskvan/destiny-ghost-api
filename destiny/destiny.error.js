@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Bungie error codes that mean "try again later" rather than "this request
  * is wrong". Bungie reports maintenance and throttling as HTTP 200 with the

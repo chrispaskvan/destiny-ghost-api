@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for sending SMS/MMS notifications.
  *

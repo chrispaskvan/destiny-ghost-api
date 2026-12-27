@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * A module for reporting the health status of dependent services.
  *

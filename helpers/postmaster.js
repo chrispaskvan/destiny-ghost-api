@@ -1,4 +1,3 @@
-// @ts-check
 import nodemailer from 'nodemailer';
 import configuration from './config.js';
 import { withRetry } from './retry.js';

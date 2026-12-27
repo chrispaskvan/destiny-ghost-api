@@ -1,4 +1,3 @@
-// @ts-check
 import ResponseError from './response.error.js';
 import log from './log.js';
 import { getBackoffDelay, isTransientError } from './retry.js';

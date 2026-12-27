@@ -5,7 +5,6 @@
  * @summary Publish messages to topics accordingly.
  * @author Chris Paskvan
  */
-// @ts-check
 import { Worker } from 'bullmq';
 import closeAll from './close-all.js';
 import client from './jobs.js';

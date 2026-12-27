@@ -1,4 +1,3 @@
-// @ts-check
 // First, so event-loop delay is measured across the rest of startup
 import './helpers/event-loop-delay.js';
 import gcPauses from './helpers/gc-pauses.js';

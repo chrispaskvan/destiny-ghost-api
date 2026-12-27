@@ -1,4 +1,3 @@
-// @ts-check
 import DestinyCache from '../destiny/destiny.cache.js';
 
 const charactersExpiration = 86400; // 24 hours

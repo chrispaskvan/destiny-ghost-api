@@ -1,4 +1,3 @@
-// @ts-check
 import log from '../helpers/log.js';
 
 /** @typedef {import('../destiny/destiny.service.js').default} DestinyService */

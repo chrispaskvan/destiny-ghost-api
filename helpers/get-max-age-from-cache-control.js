@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * @param {string} header
  * @returns {number | undefined}

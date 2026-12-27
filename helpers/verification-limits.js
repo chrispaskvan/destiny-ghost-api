@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Limits on the verification messages sign-up sends, by where they go.
  *

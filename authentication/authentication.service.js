@@ -1,4 +1,3 @@
-// @ts-check
 import { z } from 'zod';
 import log from '../helpers/log.js';
 

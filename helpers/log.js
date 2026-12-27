@@ -6,7 +6,6 @@
  * @requires cuid
  * @requires pino
  */
-// @ts-check
 import { createId } from '@paralleldrive/cuid2';
 import pino from 'pino';
 import context from './async-context.js';

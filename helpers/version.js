@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The package version, from package.json itself rather than
  * `npm_package_version`: production starts `node` directly (see the

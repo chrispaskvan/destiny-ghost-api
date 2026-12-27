@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * What a job that BullMQ has given up on knows about a send it made: shared
  * by every worker that sends through a dispatch record, so they decide alike.

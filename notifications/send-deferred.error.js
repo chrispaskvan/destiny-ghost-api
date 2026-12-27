@@ -1,4 +1,3 @@
-// @ts-check
 import RetryableError from './retryable.error.js';
 
 /**

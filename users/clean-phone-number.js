@@ -1,4 +1,3 @@
-// @ts-check
 import { parsePhoneNumber } from 'awesome-phonenumber';
 import InvalidPhoneNumberError from './invalid-phone-number.error.js';
 

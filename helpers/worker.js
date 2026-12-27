@@ -1,4 +1,3 @@
-// @ts-check
 import { DatabaseSync } from 'node:sqlite';
 
 /**

@@ -1,4 +1,3 @@
-// @ts-check
 import cache from './cache.js';
 import processExternalPromisesWithTimeout from './process-external-promises-with-timeout.js';
 

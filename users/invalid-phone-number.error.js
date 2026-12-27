@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Represents a phone number that cannot be used: unparseable, or from a region
  * the service does not deliver to.

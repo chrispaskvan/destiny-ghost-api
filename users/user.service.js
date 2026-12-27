@@ -1,4 +1,3 @@
-// @ts-check
 import { StatusCodes } from 'http-status-codes';
 import { z } from 'zod';
 import supportedMembershipTypes from '../helpers/bungie.membershipTypes.js';

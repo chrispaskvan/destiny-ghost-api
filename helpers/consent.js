@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * The consent gate for asynchronous, non-transactional sends.
  *

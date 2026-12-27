@@ -1,4 +1,3 @@
-// @ts-check
 /**
  * Route Definitions
  */

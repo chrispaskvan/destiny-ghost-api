@@ -11,7 +11,6 @@
  * signals maintenance as HTTP 200 with a body ErrorCode of 5 — those surface
  * as DestinyError above this layer and do not trip the breaker.
  */
-// @ts-check
 import { createRequire } from 'node:module';
 import { StatusCodes } from 'http-status-codes';
 import { get as httpGet, post as httpPost } from './request.js';

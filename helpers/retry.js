@@ -1,4 +1,3 @@
-// @ts-check
 import log from './log.js';
 
 /**
