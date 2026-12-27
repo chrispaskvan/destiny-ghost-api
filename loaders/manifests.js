@@ -1,8 +1,25 @@
+// @ts-check
 import log from '../helpers/log.js';
+
+/** @typedef {import('../destiny/destiny.service.js').default} DestinyService */
+/** @typedef {import('../destiny2/destiny2.service.js').default} Destiny2Service */
+/** @typedef {import('../helpers/world.js').default} World */
+/** @typedef {import('../helpers/world2.js').default} World2 */
+
+/**
+ * @typedef {Object} ManifestsOptions
+ * @property {DestinyService} destinyService
+ * @property {Destiny2Service} destiny2Service
+ * @property {World} worldRepository
+ * @property {World2} world2Repository
+ */
 
 class Manifests {
     #isReady = false;
 
+    /**
+     * @param {ManifestsOptions} options
+     */
     constructor({ destinyService, destiny2Service, worldRepository, world2Repository }) {
         this.destinyService = destinyService;
         this.destiny2Service = destiny2Service;
@@ -25,10 +42,9 @@ class Manifests {
     /**
      * Download the latest and greatest manifest file if needed.
      *
-     * @param destiny
-     * @param world
+     * @param {DestinyService | Destiny2Service} destiny
+     * @param {World | World2} world
      * @returns {Promise<void>}
-     * @private
      */
     static async #upsertManifest(destiny, world) {
         const {
@@ -61,12 +77,12 @@ class Manifests {
         await loads;
         this.#isReady = true;
 
-        results.forEach(({ status, value, reason }, index) => {
-            if (status === 'fulfilled') {
-                log.info({ value }, `Destiny ${index ? '2 ' : ''}manifest updated.`);
+        results.forEach((result, index) => {
+            if (result.status === 'fulfilled') {
+                log.info({ value: result.value }, `Destiny ${index ? '2 ' : ''}manifest updated.`);
             } else {
                 log.error(
-                    { reason: reason.message },
+                    { reason: result.reason.message },
                     `Destiny ${index ? '2 ' : ''}manifest update failed.`,
                 );
             }

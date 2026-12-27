@@ -1,12 +1,24 @@
+// @ts-check
 import grpc from '@grpc/grpc-js';
 import protoLoader from '@grpc/proto-loader';
 
 import configuration from './helpers/config.js';
 import log from './helpers/log.js';
 
+/** @type {grpc.Server | undefined} */
 let server;
 let generation = 0;
 
+/**
+ * The part of World2 the inventory is read from: an array, or a ManifestTable.
+ * @typedef {Object} Inventory
+ * @property {{ length: number, slice: (start: number, end: number) => unknown[] | Promise<unknown[]> }} [items]
+ */
+
+/**
+ * @param {Inventory} world
+ * @returns {(call: grpc.ServerUnaryCall<{ page?: number, size?: number }, unknown>, callback: grpc.sendUnaryData<unknown>) => Promise<void>}
+ */
 const createGetAllHandler = world => async (call, callback) => {
     for (const [key, value1] of Object.entries(configuration.notificationHeaders)) {
         const [value2] = call.metadata.get(key);
@@ -82,7 +94,7 @@ const createGetAllHandler = world => async (call, callback) => {
  * second copy of the manifest and, never sent updateManifest, kept serving
  * the one the process started with.
  *
- * @param {{ world: { items?: { length: number, slice: Function } } }} options
+ * @param {{ world: Inventory }} options
  * @returns {Promise<void>}
  */
 const startServer = ({ world }) =>
@@ -93,7 +105,9 @@ const startServer = ({ world }) =>
             enums: String,
             arrays: true,
         });
-        const itemsProto = grpc.loadPackageDefinition(packageDefinition);
+        const itemsProto =
+            /** @type {{ ItemService: grpc.ServiceClientConstructor }} */
+            (/** @type {unknown} */ (grpc.loadPackageDefinition(packageDefinition)));
         const port = 1102;
 
         const attempt = generation;

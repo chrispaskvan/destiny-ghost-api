@@ -1,8 +1,12 @@
+// @ts-check
 // First, so event-loop delay is measured across the rest of startup
 import './helpers/event-loop-delay.js';
 import gcPauses from './helpers/gc-pauses.js';
 import { startServer } from './server.js';
 
+/**
+ * @param {unknown} err
+ */
 function exitOnError(err) {
     console.error('Fatal error', err);
     process.exit(1);

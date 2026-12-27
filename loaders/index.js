@@ -1,3 +1,4 @@
+// @ts-check
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,13 +11,16 @@ import hook, { logsEach } from '../helpers/performance.js';
 import log from '../helpers/log.js';
 
 const loaders = {
+    /**
+     * @param {{ app: import('express').Express }} options
+     */
     init: async ({ app }) => {
         /**
          * Check that the database directories exist.
          */
         const databases = [
-            path.normalize(process.env.DESTINY_DATABASE_DIR),
-            path.normalize(process.env.DESTINY2_DATABASE_DIR),
+            path.normalize(/** @type {string} */ (process.env.DESTINY_DATABASE_DIR)),
+            path.normalize(/** @type {string} */ (process.env.DESTINY2_DATABASE_DIR)),
         ];
 
         log.info(`DESTINY_DATABASE_DIR=${databases[0]},DESTINY2_DATABASE_DIR=${databases[1]}`);

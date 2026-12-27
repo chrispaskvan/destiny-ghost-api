@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Application Server
  */
@@ -26,7 +27,9 @@ import pool from './helpers/pool.js';
 import version from './helpers/version.js';
 import { startServer as startGrpcServer, stopServer as stopGrpcServer } from './grpc.js';
 
+/** @type {import('node:http').Server | undefined} */
 let insecureConnection;
+/** @type {import('node:https').Server | undefined} */
 let secureConnection;
 
 /**
@@ -207,6 +210,9 @@ const startServer = async ({ grpc = false } = {}) => {
     return insecureServer.address();
 };
 
+/**
+ * @returns {Promise<void>}
+ */
 const stopServer = () =>
     new Promise(resolve => {
         if (insecureConnection) {

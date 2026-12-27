@@ -1,3 +1,4 @@
+// @ts-check
 import { StatusCodes, getReasonPhrase } from 'http-status-codes';
 
 import DestinyError from '../destiny/destiny.error.js';
@@ -26,6 +27,18 @@ const resolveStatusCode = statusCode =>
         : StatusCodes.INTERNAL_SERVER_ERROR;
 
 /**
+ * What an error may carry beyond `Error`'s own properties, depending on what
+ * threw it: DestinyError, ResponseError, http-errors or body-parser.
+ * @typedef {Error & {
+ *     code?: unknown,
+ *     expose?: boolean,
+ *     status?: unknown,
+ *     statusCode?: unknown,
+ *     statusText?: string,
+ * }} HandledError
+ */
+
+/**
  * Global error handler.
  *
  * Error messages are private by default: the fallback branch replies with the
@@ -34,7 +47,7 @@ const resolveStatusCode = statusCode =>
  * convention http-errors and body-parser already follow — and write a message
  * that names no internal concept.
  *
- * @param {Error} err
+ * @param {HandledError} err
  * @param {import('express').Request} _req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next

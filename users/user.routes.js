@@ -138,7 +138,7 @@ function signIn(req, res, user, next) {
  * - limits on the endpoints that send billed messages: per account, and per
  * network across sign-ups and resends together
  * @property {import('./user.service.js').default} userService
- * @property {import('../helpers/world2.js').default} worldRepository
+ * @property {import('../helpers/world.js').default} worldRepository
  */
 
 /**
