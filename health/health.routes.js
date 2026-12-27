@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
+import authorizeUser from '../authorization/authorization.middleware.js';
 import HealthController from './health.controller.js';
 
 /**
@@ -49,7 +50,7 @@ const routes = ({
      *        - Health
      *      responses:
      *        200:
-     *          description: Returns the status reports of underlying dependencies.
+     *          description: Returns the status reports of underlying dependencies, up to 15 seconds old.
      *        503:
      *          description: Service is unavailable.
      */
@@ -68,11 +69,15 @@ const routes = ({
      *      operationId: getHealthMetrics
      *      tags:
      *        - Health
+     *      security:
+     *        - authorizationKey: []
      *      responses:
      *        200:
      *          description: Returns measurements.
+     *        401:
+     *          description: Unauthorized
      */
-    healthRouter.route('/metrics').get(async (_req, res) => {
+    healthRouter.route('/metrics').get(authorizeUser, async (_req, res) => {
         const metrics = await healthController.getMetrics();
 
         res.status(StatusCodes.OK).json(metrics);

@@ -30,6 +30,13 @@ const notAvailable = 'N/A';
  */
 const CHECK_TIMEOUT = 3000;
 
+/**
+ * How long a health report is reused, in milliseconds. /health is public and
+ * each run queries Cosmos DB, Twilio's status page and both manifests, so
+ * without this anyone could make the service run them as fast as they can ask.
+ */
+const HEALTH_MAX_AGE = 15_000;
+
 /** @typedef {import('../destiny/destiny.service.js').default} DestinyService */
 /** @typedef {import('../destiny2/destiny2.service.js').default} Destiny2Service */
 /** @typedef {import('../helpers/documents.js').default} Documents */
@@ -54,6 +61,9 @@ const CHECK_TIMEOUT = 3000;
  * Destiny Controller Service
  */
 class HealthController {
+    /** @type {{ startedAt: number, report: ReturnType<HealthController['checkHealth']> } | undefined} */
+    #latest;
+
     /**
      * @param {HealthControllerOptions} [options]
      */
@@ -228,11 +238,27 @@ class HealthController {
     }
 
     /**
+     * The latest health report, at most `HEALTH_MAX_AGE` old. Holds the run
+     * rather than its result, so requests that arrive during one share it.
+     * Failures are reused too: an outage is when repeating the checks costs
+     * the most.
+     */
+    getHealth() {
+        const now = performance.now();
+
+        if (!this.#latest || now - this.#latest.startedAt >= HEALTH_MAX_AGE) {
+            this.#latest = { startedAt: now, report: this.checkHealth() };
+        }
+
+        return this.#latest.report;
+    }
+
+    /**
      * Run every check at once, under one time limit, so that a dependency
      * that is slow or down is reported as a failure and cannot keep the
      * others from being reported.
      */
-    async getHealth() {
+    async checkHealth() {
         /** @type {[name: string, check: Promise<any>][]} */
         const checks = [
             ['documents', this.getDocumentCount()],

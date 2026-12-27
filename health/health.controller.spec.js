@@ -307,7 +307,7 @@ describe('HealthController', () => {
             });
         });
 
-        it('should count the failures of overlapping requests separately', async () => {
+        it('should share one run between overlapping requests', async () => {
             const settled = vi.fn();
 
             Promise.all([healthController.getHealth(), healthController.getHealth()]).then(settled);
@@ -317,6 +317,20 @@ describe('HealthController', () => {
                 expect.objectContaining({ failures: 3 }),
                 expect.objectContaining({ failures: 3 }),
             ]);
+            expect(documents.getDocuments).toHaveBeenCalledTimes(1);
+        });
+
+        it('should reuse a report, failures included, until it is 15 seconds old', async () => {
+            healthController.getHealth();
+            await vi.advanceTimersByTimeAsync(14_999);
+            await healthController.getHealth();
+
+            expect(documents.getDocuments).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(1);
+            healthController.getHealth();
+
+            expect(documents.getDocuments).toHaveBeenCalledTimes(2);
         });
 
         it('should give up on Twilio with the check, leaving no retry behind', async () => {
