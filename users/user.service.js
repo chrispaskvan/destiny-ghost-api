@@ -1,7 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import { z } from 'zod';
 import supportedMembershipTypes from '../helpers/bungie.membershipTypes.js';
-import QueryBuilder from '../helpers/queryBuilder.js';
 import log from '../helpers/log.js';
 import { withRetry } from '../helpers/retry.js';
 import notificationTypes from '../notifications/notification.types.js';
@@ -504,23 +503,22 @@ class UserService {
      * The query for users subscribed to a notification type, or a rejection
      * when the type is not one there are subscriptions for.
      * @param {string} notificationType
-     * @returns {import('../helpers/queryBuilder.js').Query}
+     * @returns {import('@azure/cosmos').SqlQuerySpec}
      */
     static #subscribedUsersQuery(notificationType) {
         const notification = UserService.#notificationFor(notificationType);
-        const qb = new QueryBuilder();
 
-        qb.select('displayName')
-            .select('isSubscribed')
-            .select('membershipId')
-            .select('membershipType')
-            .select('phoneNumber')
-            .from(userCollectionId)
-            .join('notifications')
-            .where('type', notification)
-            .where('enabled', true);
-
-        return qb.getQuery();
+        return {
+            query:
+                'SELECT u.displayName, u.isSubscribed, u.membershipId, u.membershipType, ' +
+                'u.phoneNumber ' +
+                'FROM Users u JOIN n IN u.notifications ' +
+                'WHERE n.type = @type AND n.enabled = @enabled',
+            parameters: [
+                { name: '@type', value: notification },
+                { name: '@enabled', value: true },
+            ],
+        };
     }
 
     /**
@@ -574,8 +572,7 @@ class UserService {
      * is. Sending to both would leave it to chance which one recipient
      * deduplication kept, and the one kept is the identity the send then uses
      * with Bungie - the old platform's, if the marked copy won.
-     * `QueryBuilder` has no `TOP`, `ORDER BY` or range filter, so the query
-     * is written out; its select, join and filters match `getSubscribedUsers`.
+     * The query's join and filters match `getSubscribedUsers`.
      * @param {string} notificationType
      * @param {string} [cursor] - the last id the previous page returned;
      * omitted for the first page
@@ -657,15 +654,14 @@ class UserService {
             }
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb
-                    .where('displayName', displayName)
-                    .where('membershipType', membershipType)
-                    .getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.displayName = @displayName AND r.membershipType = @membershipType',
+                parameters: [
+                    { name: '@displayName', value: displayName },
+                    { name: '@membershipType', value: membershipType },
+                ],
+            })
         );
 
         if (documents.length) {
@@ -701,12 +697,11 @@ class UserService {
             return user;
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb.where('emailAddress', emailAddress).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.emailAddress = @emailAddress',
+                parameters: [{ name: '@emailAddress', value: emailAddress }],
+            })
         );
         if (documents.length) {
             user = UserService.#oneLiveDocument(documents, `emailAddress ${emailAddress}`);
@@ -729,12 +724,11 @@ class UserService {
             return Promise.reject(new Error('emailAddressToken string is required.'));
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb.where('membership.tokens.blob', emailAddressToken).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.membership.tokens.blob = @blob',
+                parameters: [{ name: '@blob', value: emailAddressToken }],
+            })
         );
         if (documents.length > 1) {
             throw new Error(
@@ -757,9 +751,11 @@ class UserService {
             return Promise.reject(new Error('userId string is required'));
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(userCollectionId, qb.where('id', userId).getQuery())
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.id = @id',
+                parameters: [{ name: '@id', value: userId }],
+            })
         );
         if (documents) {
             user = UserService.#oneLiveDocument(documents, `userId ${userId}`);
@@ -780,12 +776,11 @@ class UserService {
             return Promise.reject(new Error('membershipId string is required'));
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb.where('membershipId', membershipId).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.membershipId = @membershipId',
+                parameters: [{ name: '@membershipId', value: membershipId }],
+            })
         );
         if (documents) {
             user = UserService.#oneLiveDocument(documents, `membershipId ${membershipId}`);
@@ -819,12 +814,11 @@ class UserService {
             return undefined;
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb.where('bungie.membership_id', bungieMembershipId).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.bungie.membership_id = @membership_id',
+                parameters: [{ name: '@membership_id', value: bungieMembershipId }],
+            })
         );
 
         /**
@@ -871,18 +865,11 @@ class UserService {
             return Promise.reject(Error('phoneNumber string is required'));
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {UserConsent[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb
-                    .select('movedTo')
-                    .select('isSubscribed')
-                    .select('notifications')
-                    .select('consentUpdatedAt')
-                    .where('phoneNumber', phoneNumber)
-                    .getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT r.movedTo, r.isSubscribed, r.notifications, r.consentUpdatedAt FROM root r WHERE r.phoneNumber = @phoneNumber',
+                parameters: [{ name: '@phoneNumber', value: phoneNumber }],
+            })
         );
 
         return /** @type {*} */ (
@@ -900,13 +887,10 @@ class UserService {
      * @returns {Promise<boolean>}
      */
     async hasPendingSignUp(phoneNumber) {
-        const documents = await this.documents.getDocuments(
-            userCollectionId,
-            new QueryBuilder()
-                .select('id')
-                .where('membership.pending.phoneNumber', phoneNumber)
-                .getQuery(),
-        );
+        const documents = await this.documents.getDocuments(userCollectionId, {
+            query: 'SELECT r.id FROM root r WHERE r.membership.pending.phoneNumber = @phoneNumber',
+            parameters: [{ name: '@phoneNumber', value: phoneNumber }],
+        });
 
         return documents.length > 0;
     }
@@ -923,10 +907,10 @@ class UserService {
      */
     async isMovingPlatforms(phoneNumber) {
         const documents = /** @type {{ movedTo?: number }[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                new QueryBuilder().select('movedTo').where('phoneNumber', phoneNumber).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT r.movedTo FROM root r WHERE r.phoneNumber = @phoneNumber',
+                parameters: [{ name: '@phoneNumber', value: phoneNumber }],
+            })
         );
 
         return documents.length > 0 && documents.every(({ movedTo }) => movedTo !== undefined);
@@ -963,12 +947,11 @@ class UserService {
             }
         }
 
-        const qb = new QueryBuilder();
         const documents = /** @type {import('../helpers/documents.js').CosmosDocument<User>[]} */ (
-            await this.documents.getDocuments(
-                userCollectionId,
-                qb.where('phoneNumber', phoneNumber).getQuery(),
-            )
+            await this.documents.getDocuments(userCollectionId, {
+                query: 'SELECT * FROM root r WHERE r.phoneNumber = @phoneNumber',
+                parameters: [{ name: '@phoneNumber', value: phoneNumber }],
+            })
         );
         if (documents.length) {
             user = UserService.#oneLiveDocument(documents, `phoneNumber ${phoneNumber}`);
