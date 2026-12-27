@@ -56,7 +56,7 @@ Biome enforces formatting and linting (`biome.json` is authoritative): 4-space i
 Conventions you'll see everywhere and should follow:
 
 * **ESM only** (`"type": "module"`), targeting Node 26. Modern platform features are used freely — the `Temporal` API (global), `fetch`, and Node's permission model in production.
-* **JSDoc** on modules, classes, and public methods. `pnpm typecheck` runs `tsc --noEmit` against `jsconfig.json`, with `checkJs` on: every `.js` file is type-checked except `*.spec.js` and `*.test.js`, with no per-file pragma. A dependency that ships no types needs its `@types` package. No TypeScript source files.
+* **JSDoc** on modules, classes, and public methods. `pnpm typecheck` runs `tsc --noEmit` against `jsconfig.json`, with `checkJs` on: every `.js` and `.cjs` file is type-checked except `*.spec.js` and `*.test.js`, with no per-file pragma. A dependency that ships no types needs its `@types` package. No TypeScript source files.
 * **`StatusCodes` from `http-status-codes`** instead of numeric literals.
 * **`log` from `helpers/log.js`** (Pino) instead of `console.*`. The existing exceptions are known: the fatal-error handler in `start.js`, the shutdown messages in `server.js`, and the CLI scripts in `scripts/`. Don't convert them as a drive-by.
 * **Error messages are private by default.** The global handler (`loaders/error.middleware.js`) replies with the status's reason phrase and logs the real message, so a `throw` can say whatever is useful for debugging. To send a message to the client, set `expose = true` on the error (the `http-errors` convention) and write one that names no internal concept. See [the ADR](./adr-files/client-safe-error-messages.md).

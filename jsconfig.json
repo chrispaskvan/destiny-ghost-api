@@ -8,6 +8,6 @@
         "lib": ["ESNext"],
         "strict": true
     },
-    "include": ["./**/*.js"],
+    "include": ["./**/*.js", "./**/*.cjs"],
     "exclude": ["node_modules", "coverage", "**/*.spec.js", "**/*.test.js"]
 }
