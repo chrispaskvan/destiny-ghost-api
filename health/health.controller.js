@@ -251,7 +251,9 @@ class HealthController {
                     log.error(
                         {
                             check: checks[index][0],
-                            message: status === 'timed-out' ? 'Timed out' : reason?.message,
+                            // Not `message`: Azure's log stream shows that
+                            // field in place of the whole entry, hiding `check`.
+                            reason: status === 'timed-out' ? 'Timed out' : reason?.message,
                         },
                         'Health Check failure occurred.',
                     );
