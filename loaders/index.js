@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { StatusCodes } from 'http-status-codes';
 
 import Routes from './routes.js';
 import errorMiddleware from './error.middleware.js';
@@ -42,6 +43,21 @@ const loaders = {
          * Routes
          */
         const { manifests, routes, world2 } = Routes();
+
+        /**
+         * Whether this instance should be given traffic yet. Azure pings
+         * WEBSITE_WARMUP_PATH until it answers with one of
+         * WEBSITE_WARMUP_STATUSES, and the old container keeps serving
+         * meanwhile. Its default, any answer at all, comes about a minute
+         * before the manifests have loaded, and item searches fail until then.
+         *
+         * Registered ahead of the routes, whose rate limiter waits on Redis.
+         */
+        app.get('/ready', (_req, res) => {
+            const ready = manifests.isReady;
+
+            res.status(ready ? StatusCodes.OK : StatusCodes.SERVICE_UNAVAILABLE).json({ ready });
+        });
 
         app.use('/', routes);
 
