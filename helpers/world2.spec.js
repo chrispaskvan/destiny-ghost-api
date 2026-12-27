@@ -156,12 +156,22 @@ describe("It's Bungie's 2nd world. You're just querying it.", () => {
  */
 describe('when items and vendors are read from the manifest', () => {
     const items = [
-        { hash: 4_294_967_295, displayProperties: { name: 'Night Watch' }, flavorText: 'a' },
-        { hash: 2, displayProperties: { name: 'Ace of Spades' }, itemTypeAndTierDisplayName: 'b' },
+        {
+            hash: 4_294_967_295,
+            displayProperties: { name: 'Night Watch' },
+            flavorText: 'a',
+            itemType: 3,
+        },
+        {
+            hash: 2,
+            displayProperties: { name: 'Ace of Spades' },
+            itemType: 3,
+            itemTypeAndTierDisplayName: 'b',
+        },
         { hash: 3, displayProperties: {} },
-        { hash: 4, displayProperties: { name: 'NIGHTSHADE' } },
+        { hash: 4, displayProperties: { name: 'NIGHTSHADE' }, itemType: 3 },
         // Uppercase beyond ASCII, which SQLite's lower() and LIKE leave alone
-        { hash: 6, displayProperties: { name: 'ÆON SAFE' } },
+        { hash: 6, displayProperties: { name: 'ÆON SAFE' }, itemType: 2 },
     ];
     const vendors = [{ hash: 5, displayProperties: { icon: '/xur.png' } }];
     const temporaryDirectory = mkdtempSync(join(tmpdir(), 'world2-'));
@@ -172,13 +182,13 @@ describe('when items and vendors are read from the manifest', () => {
      * A manifest as Bungie builds it: each row's `id` is its hash as a signed
      * 32-bit integer, unless `idOf` says otherwise.
      */
-    const createManifest = (name, idOf = ({ hash }) => hash | 0) => {
+    const createManifest = (name, idOf = ({ hash }) => hash | 0, itemRows = items) => {
         const database = new DatabaseSync(join(temporaryDirectory, name));
         const tables = {
             DestinyItemCategoryDefinition: [],
             DestinyClassDefinition: [],
             DestinyDamageTypeDefinition: [],
-            DestinyInventoryItemDefinition: items,
+            DestinyInventoryItemDefinition: itemRows,
             DestinyLoreDefinition: [],
             DestinyVendorDefinition: vendors,
         };
@@ -291,6 +301,81 @@ describe('when items and vendors are read from the manifest', () => {
     it('should search names literally, with no wildcards', async () => {
         expect(await manifest.getItemByName('%')).toEqual([]);
         expect(await manifest.getItemByName('_')).toEqual([]);
+    });
+
+    describe('when a search matches more than a reply can use', () => {
+        /** Loads a manifest of these items alone. */
+        const loadItems = async (name, itemRows) => {
+            const world = new World({ pool });
+
+            createManifest(name, undefined, itemRows);
+            world.directory = temporaryDirectory;
+            await world.load(name);
+
+            return world;
+        };
+
+        it('should find only weapons and armor', async () => {
+            const world = await loadItems(
+                'types.content',
+                [19, 3, 0, 2, undefined].map((itemType, index) => ({
+                    hash: index + 1,
+                    displayProperties: { name: `Martlet ${index}` },
+                    itemType,
+                })),
+            );
+
+            expect((await world.getItemByName('martlet')).map(({ hash }) => hash)).toEqual([2, 4]);
+        });
+
+        it('should return the first weapon or armor of each name, in table order', async () => {
+            const world = await loadItems(
+                'duplicates.content',
+                [
+                    { name: 'Zaouli', itemType: 19 },
+                    { name: 'Zaouli', itemType: 3 },
+                    { name: 'Austringer', itemType: 3 },
+                    { name: 'Zaouli', itemType: 3 },
+                    { name: 'Austringer', itemType: 3 },
+                ].map(({ name, itemType }, index) => ({
+                    hash: index + 1,
+                    displayProperties: { name },
+                    itemType,
+                })),
+            );
+
+            expect((await world.getItemByName('au')).map(({ hash }) => hash)).toEqual([3]);
+            expect((await world.getItemByName('a')).map(({ hash }) => hash)).toEqual([2, 3]);
+        });
+
+        it('should keep names that differ only by case, as the reply lists them', async () => {
+            const world = await loadItems(
+                'cases.content',
+                ['Nightshade', 'NIGHTSHADE', 'Nightshade'].map((name, index) => ({
+                    hash: index + 1,
+                    displayProperties: { name },
+                    itemType: 3,
+                })),
+            );
+
+            expect((await world.getItemByName('nightshade')).map(({ hash }) => hash)).toEqual([
+                1, 2,
+            ]);
+        });
+
+        it('should stop at 100 names, the first in table order', async () => {
+            // Named in reverse, so the first by name aren't the first in the table
+            const itemRows = Array.from({ length: 105 }, (_, index) => ({
+                hash: index + 1,
+                displayProperties: { name: `Helm ${999 - index}` },
+                itemType: 2,
+            }));
+            const world = await loadItems('many.content', itemRows);
+
+            expect((await world.getItemByName('helm')).map(({ hash }) => hash)).toEqual(
+                itemRows.slice(0, 100).map(({ hash }) => hash),
+            );
+        });
     });
 
     it('should return the same object for an item read again', async () => {

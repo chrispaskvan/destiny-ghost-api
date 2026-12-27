@@ -50,13 +50,22 @@ import log from './log.js';
  * table lives on the worker's connection to one manifest, so each worker
  * builds it once per manifest: ~350 ms over 30,000 items, after which a
  * search takes ~1.3 ms - against ~290 ms for json_extract over every row's
- * JSON on each search. It also carries each hash, for bootstrap to check
- * against `id`.
+ * JSON on each search. It also carries each item's name as written and its
+ * type, for the search to group by and filter on, and each hash, for
+ * bootstrap to check against `id`.
  */
 const itemNames = `CREATE TEMP TABLE item_names AS
     SELECT id, json_extract(json, '$.hash') AS hash,
-        lower_unicode(json_extract(json, '$.displayProperties.name')) AS name
+        lower_unicode(json_extract(json, '$.displayProperties.name')) AS name,
+        json_extract(json, '$.displayProperties.name') AS display_name,
+        json_extract(json, '$.itemType') AS type
     FROM DestinyInventoryItemDefinition ORDER BY rowid`;
+
+/**
+ * The most names a search returns. An SMS reply lists each name once and is
+ * cut at 1,600 characters, which ~40 names fill.
+ */
+const maxItemNames = 100;
 
 /**
  * True for a row whose `id` isn't the one ManifestTable#get looks it up by:
@@ -247,7 +256,10 @@ class World2 extends World {
     }
 
     /**
-     * Look up the item(s) with matching strings in their name(s).
+     * Look up the weapons and armor with matching strings in their name(s):
+     * the first of each name, in table order, up to `maxItemNames`. All of
+     * that is decided before any JSON is read, since a search as short as
+     * "a" matches 29,000 items, ~148 MB of it.
      * @param {string} itemName
      * @returns {Promise<ItemDefinition[]>}
      */
@@ -262,10 +274,14 @@ class World2 extends World {
 
         // instr, unlike LIKE, has no wildcards for a name to escape
         const items = await this.items.select(
-            `SELECT d.json FROM temp.item_names n
+            `SELECT d.json FROM (
+                    SELECT id, min(rowid) AS position FROM temp.item_names
+                    WHERE type IN (2, 3) AND instr(name, ?) > 0
+                    GROUP BY display_name ORDER BY position LIMIT ?
+                ) n
                 JOIN DestinyInventoryItemDefinition d ON d.id = n.id
-                WHERE instr(n.name, ?) > 0 ORDER BY n.rowid`,
-            [lowerCaseItemName],
+                ORDER BY n.position`,
+            [lowerCaseItemName, maxItemNames],
             [itemNames],
         );
 
