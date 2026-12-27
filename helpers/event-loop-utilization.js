@@ -18,7 +18,9 @@ let lastCpu = process.threadCpuUsage();
  * Utilization since the last read, then starts over. `utilization` is the
  * share of the time the loop was active, from 0 to 1; `active` and `cpu` are
  * milliseconds. `cpu` is the main thread's alone, without the manifest
- * workers or V8's own threads.
+ * workers or V8's own threads. The thread uses some CPU while the loop counts
+ * as idle too, so on a quiet server `cpu` can exceed `active`: compare them
+ * only when the loop has been busy.
  *
  * Startup has to be read, and discarded, before a read means anything: the
  * loop does not count as active while modules are evaluating, but the thread
