@@ -12,6 +12,13 @@ vi.mock('./log.js', () => ({
     default: pino({}, { write: () => {} }),
 }));
 
+vi.mock('./config.js', () => ({
+    default: {
+        apiKeys: [{ header: 'X-Made-Up-Key', key: 'unused' }],
+        notificationHeaders: { 'X-Made-Up-Caller': 'unused' },
+    },
+}));
+
 import context from './async-context.js';
 import { requestSerializer, summarizeDependencies, summarizeLookups } from './httpLog.js';
 import { censor } from './redact.js';
@@ -84,6 +91,32 @@ describe('requestSerializer', () => {
             serialize(req);
 
             expect(req.query.code).toEqual(code);
+        });
+    });
+
+    describe('when the request carries a configured credential header', () => {
+        it.each(['x-made-up-key', 'x-made-up-caller'])('should leave out %s', header => {
+            const credential = chance.hash({ length: 32 });
+            const req = requestOf({ url: '/health/metrics' });
+
+            req.headers[header] = credential;
+            req.headers['user-agent'] = 'vitest';
+
+            const logged = JSON.stringify(serialize(req));
+
+            expect(logged).toContain('vitest');
+            expect(logged).not.toContain(header);
+            expect(logged).not.toContain(credential);
+        });
+
+        it('should leave the header on the request the route is about to authorize', () => {
+            const credential = chance.hash({ length: 32 });
+            const req = requestOf({ url: '/health/metrics' });
+
+            req.headers['x-made-up-key'] = credential;
+            serialize(req);
+
+            expect(req.headers['x-made-up-key']).toEqual(credential);
         });
     });
 
