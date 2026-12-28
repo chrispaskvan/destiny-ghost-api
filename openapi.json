@@ -451,7 +451,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Returns the status reports of underlying dependencies."
+            "description": "Returns the status reports of underlying dependencies, up to 15 seconds old."
           },
           "503": {
             "description": "Service is unavailable."
@@ -466,9 +466,17 @@
         "tags": [
           "Health"
         ],
+        "security": [
+          {
+            "authorizationKey": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Returns measurements."
+          },
+          "401": {
+            "description": "Unauthorized"
           }
         }
       }

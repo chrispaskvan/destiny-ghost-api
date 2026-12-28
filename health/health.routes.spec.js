@@ -2,11 +2,17 @@ import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatusCodes } from 'http-status-codes';
 import { createResponse, createRequest } from 'node-mocks-http';
+import applicationInsights from '../helpers/application-insights.js';
 import { get } from '../helpers/request.js';
 import HealthRouter from './health.routes.js';
 import manifestResponse from '../mocks/manifestResponse.json';
 import manifest2Response from '../mocks/manifest2Response.json';
 
+vi.mock('../helpers/config.js', () => ({
+    default: { apiKeys: [{ header: 'X-Test-Key', key: 'test-key' }] },
+}));
+vi.mock('../helpers/log.js', () => ({ default: { error: vi.fn(), info: vi.fn() } }));
+vi.mock('../helpers/application-insights.js', () => ({ default: { trackMetric: vi.fn() } }));
 vi.mock('../helpers/request.js');
 vi.mock('../helpers/bungie.request.js', () => ({
     getCircuitBreakerStatus: vi.fn(() => ({
@@ -188,6 +194,38 @@ describe('HealthRouter', () => {
                         world: 'N/A',
                     },
                 });
+            });
+        });
+    });
+
+    describe('getMetrics', () => {
+        beforeEach(() => {
+            applicationInsights.trackMetric.mockClear();
+            healthRouter = HealthRouter({});
+        });
+
+        it('should refuse a caller without a key, before anything is measured', async () => {
+            await respond(createRequest({ method: 'GET', url: '/metrics' }));
+
+            expect(res.statusCode).toEqual(StatusCodes.UNAUTHORIZED);
+            expect(res._getData()).toEqual('');
+            expect(applicationInsights.trackMetric).not.toHaveBeenCalled();
+        });
+
+        it('should report measurements to a caller with a key', async () => {
+            await respond(
+                createRequest({
+                    method: 'GET',
+                    url: '/metrics',
+                    headers: { 'X-Test-Key': 'test-key' },
+                }),
+            );
+
+            expect(res.statusCode).toEqual(StatusCodes.OK);
+            expect(JSON.parse(res._getData())).toEqual({
+                memory: expect.any(Object),
+                eventLoopDelay: expect.any(Object),
+                eventLoopUtilization: expect.any(Object),
             });
         });
     });
