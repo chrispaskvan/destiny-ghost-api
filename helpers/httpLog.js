@@ -12,6 +12,7 @@ import { createRequire } from 'node:module';
 import { createId } from '@paralleldrive/cuid2';
 import { stdSerializers } from 'pino';
 import context from './async-context.js';
+import configuration from './config.js';
 import log from './log.js';
 import { redactQuery, redactUrl } from './redact.js';
 
@@ -26,17 +27,32 @@ import { redactQuery, redactUrl } from './redact.js';
 const PinoHttp = createRequire(import.meta.url)('pino-http');
 
 /**
+ * The headers `authorizeUser` reads credentials from, lowercased as Node
+ * delivers them. Taken from the settings because the names are private too, so
+ * they can't be listed in `redact.js`.
+ */
+const credentialHeaders = new Set(
+    [
+        ...(configuration.apiKeys ?? []).map(
+            (/** @type {{ header: string }} */ { header }) => header,
+        ),
+        ...Object.keys(configuration.notificationHeaders ?? {}),
+    ].map(name => name.toLowerCase()),
+);
+
+/**
  * The standard serializer records the request target verbatim, which on the
  * Bungie OAuth callback is `?code=...&state=...` - the authorization code, on
  * the request line, before the route has had a chance to exchange it. It then
  * records Express's parsed `req.query` beside it, which holds the same code
  * again; censoring one without the other accomplishes nothing.
  *
- * Headers need no equivalent pass: `redact` in `log.js` runs after the
- * serializers, so it reaches into this output and censors `authorization`,
- * `cookie` and `set-cookie` by key. The URL and the query are beyond its
- * reach - one because the secret is inside a string rather than at a path,
- * the other because `code` is a credential only here.
+ * Of the headers, only the configured credentials are handled here, and left
+ * out whole, name and all. `redact` in `log.js` runs after the serializers, so
+ * it reaches into this output and censors `authorization`, `cookie` and
+ * `set-cookie` by key. The URL and the query are beyond its reach - one because
+ * the secret is inside a string rather than at a path, the other because `code`
+ * is a credential only here.
  *
  * This takes the *serialized* request, not the raw one: `pino-http` defaults
  * to `wrapSerializers`, which hands a custom serializer the output of
@@ -46,15 +62,18 @@ const PinoHttp = createRequire(import.meta.url)('pino-http');
  *
  * Editing in place keeps the prototype the standard serializer built, whose
  * non-enumerable `raw` getter other `pino-http` options read through. `query`
- * is the exception: the serializer assigns Express's own object by reference,
- * so it is replaced with a censored copy rather than written through to the
- * live request.
+ * and `headers` are the exceptions: the serializer assigns the request's own
+ * objects by reference, so each is replaced with a copy rather than written
+ * through to the live request.
  *
  * @param {ReturnType<typeof stdSerializers.req>} serialized
  * @returns {ReturnType<typeof stdSerializers.req>}
  */
 const requestSerializer = serialized => {
     serialized.url = redactUrl(serialized.url);
+    serialized.headers = Object.fromEntries(
+        Object.entries(serialized.headers).filter(([name]) => !credentialHeaders.has(name)),
+    );
 
     // A request that never reached Express has no parsed query to censor.
     if (serialized.query) {
