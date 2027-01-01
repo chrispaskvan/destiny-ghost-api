@@ -13,6 +13,7 @@ import isNotModified from '../helpers/is-not-modified.js';
 /**
  * @typedef {Object} DestinyRoutesOptions
  * @property {import('./destiny.service.js').default} destinyService
+ * @property {{ signIn: import('express').RequestHandler }} rateLimiters
  * @property {import('../users/user.service.js').default} userService
  * @property {import('../helpers/world.js').default} worldRepository
  */
@@ -23,7 +24,7 @@ import isNotModified from '../helpers/is-not-modified.js';
  * @param {DestinyRoutesOptions} options
  * @returns {import('express').Router}
  */
-const routes = ({ destinyService, userService, worldRepository }) => {
+const routes = ({ destinyService, rateLimiters, userService, worldRepository }) => {
     const destinyRouter = Router();
 
     /**
@@ -36,7 +37,7 @@ const routes = ({ destinyService, userService, worldRepository }) => {
         worldRepository,
     });
 
-    destinyRouter.route('/signIn/').get(async (req, res) => {
+    destinyRouter.route('/signIn/').get(rateLimiters.signIn, async (req, res) => {
         const { state, url } = await destinyController.getAuthorizationUrl();
 
         /** @type {AppSessionData} */ (req.session).state = state;

@@ -47,6 +47,7 @@ import replyLimits from '../helpers/reply-limits.js';
 import rateLimiterMiddleware, {
     directorRateLimiterMiddleware,
     resendRateLimiterMiddleware,
+    signInRateLimiterMiddleware,
     signUpNetworkRateLimiterMiddleware,
     signUpRateLimiterMiddleware,
 } from '../helpers/rate-limiter.middleware.js';
@@ -147,6 +148,7 @@ export default () => {
      */
     const destinyRouter = DestinyRouter({
         destinyService,
+        rateLimiters: { signIn: signInRateLimiterMiddleware },
         userService,
         worldRepository: world,
     });
