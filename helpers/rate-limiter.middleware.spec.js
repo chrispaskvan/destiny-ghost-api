@@ -12,6 +12,7 @@ const {
     signUpConsume,
     resendConsume,
     networkConsume,
+    signInConsume,
     directorConsume,
     directorAllConsume,
     MockRateLimiterRes,
@@ -29,6 +30,7 @@ const {
     signUpConsume: vi.fn(),
     resendConsume: vi.fn(),
     networkConsume: vi.fn(),
+    signInConsume: vi.fn(),
     directorConsume: vi.fn(),
     directorAllConsume: vi.fn(),
     MockRateLimiterRes: class RateLimiterRes {
@@ -55,6 +57,7 @@ vi.mock('rate-limiter-flexible', () => ({
                 'sign-up': signUpConsume,
                 'sign-up-resend': resendConsume,
                 'sign-up-network': networkConsume,
+                'sign-in-network': signInConsume,
                 director: directorConsume,
                 'director-all': directorAllConsume,
             }[keyPrefix];
@@ -82,6 +85,7 @@ import rateLimiterMiddleware, {
     rejectTwilioRequest,
     signUpRateLimiterMiddleware,
     signUpNetworkRateLimiterMiddleware,
+    signInRateLimiterMiddleware,
     resendRateLimiterMiddleware,
 } from './rate-limiter.middleware.js';
 
@@ -97,6 +101,7 @@ describe('rate limiter store', () => {
             'sign-up',
             'sign-up-resend',
             'sign-up-network',
+            'sign-in-network',
             'director',
             'director-all',
         ]);
@@ -254,6 +259,22 @@ describe('verification limits', () => {
         ]);
     });
 
+    it('allows 60 sign-ins started per 10 minutes from one network', async () => {
+        expect(limits('sign-in-network')).toMatchObject({ points: 60, duration: 10 * 60 });
+        signInConsume.mockResolvedValue({ remainingPoints: 59, msBeforeNext: 1000 });
+
+        for (const ip of ['203.0.113.7:51234', '2001:db8:0:1::1', '2001:db8:0:1::2']) {
+            await signInRateLimiterMiddleware({ ...req, ip, session: {} }, res, next);
+        }
+
+        expect(signInConsume.mock.calls).toEqual([
+            ['203.0.113.7', 1],
+            ['2001:db8:0:1::/64', 1],
+            ['2001:db8:0:1::/64', 1],
+        ]);
+        expect(next).toHaveBeenCalledTimes(3);
+    });
+
     it("answers 429 with Retry-After once the network's hour is spent", async () => {
         networkConsume.mockRejectedValueOnce(new MockRateLimiterRes(0, 1_200_000));
 
@@ -272,6 +293,7 @@ describe('verification limits', () => {
         ['sign-up', () => signUpRateLimiterMiddleware, () => signUpConsume],
         ['resend', () => resendRateLimiterMiddleware, () => resendConsume],
         ['network', () => signUpNetworkRateLimiterMiddleware, () => networkConsume],
+        ['sign-in', () => signInRateLimiterMiddleware, () => signInConsume],
     ])('the %s limit', (_, middleware, consumer) => {
         beforeEach(() => {
             req.body.channel = 'phone';
@@ -408,6 +430,19 @@ describe('rateLimiterMiddleware', () => {
         expect(consume.mock.calls).toEqual([
             ['207.175.165.55', 10],
             ['207.175.165.55', 10],
+        ]);
+    });
+
+    it('charges every address in an IPv6 /64 to one bucket', async () => {
+        consume.mockResolvedValue({ remainingPoints: 90, msBeforeNext: 1000 });
+
+        for (const ip of ['2001:db8:0:1::1', '2001:db8:0:1::2']) {
+            await rateLimiterMiddleware({ ...req, ip }, res, next);
+        }
+
+        expect(consume.mock.calls).toEqual([
+            ['2001:db8:0:1::/64', 10],
+            ['2001:db8:0:1::/64', 10],
         ]);
     });
 

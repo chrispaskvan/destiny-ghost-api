@@ -13,6 +13,7 @@ import isNotModified from '../helpers/is-not-modified.js';
 /**
  * @typedef {Object} DestinyRoutesOptions
  * @property {import('./destiny.service.js').default} destinyService
+ * @property {{ signIn: import('express').RequestHandler }} rateLimiters
  * @property {import('../users/user.service.js').default} userService
  * @property {import('../helpers/world.js').default} worldRepository
  */
@@ -23,7 +24,7 @@ import isNotModified from '../helpers/is-not-modified.js';
  * @param {DestinyRoutesOptions} options
  * @returns {import('express').Router}
  */
-const routes = ({ destinyService, userService, worldRepository }) => {
+const routes = ({ destinyService, rateLimiters, userService, worldRepository }) => {
     const destinyRouter = Router();
 
     /**
@@ -36,7 +37,25 @@ const routes = ({ destinyService, userService, worldRepository }) => {
         worldRepository,
     });
 
-    destinyRouter.route('/signIn/').get(async (req, res) => {
+    /**
+     * Refuse a request another site's page made. The sign-in limit is shared
+     * by a whole network, so any page a visitor opened could otherwise spend
+     * it for them. No real sign-in is lost: the web app is same-site, and the
+     * session cookie is `SameSite=Lax`, so a cross-site sign-in can't finish.
+     * Only browsers send the header; other callers pass through to the limit.
+     * @type {import('express').RequestHandler}
+     */
+    const refuseCrossSite = (req, res, next) => {
+        if (req.headers['sec-fetch-site'] === 'cross-site') {
+            res.status(StatusCodes.FORBIDDEN).end();
+
+            return;
+        }
+
+        next();
+    };
+
+    destinyRouter.route('/signIn/').get(refuseCrossSite, rateLimiters.signIn, async (req, res) => {
         const { state, url } = await destinyController.getAuthorizationUrl();
 
         /** @type {AppSessionData} */ (req.session).state = state;

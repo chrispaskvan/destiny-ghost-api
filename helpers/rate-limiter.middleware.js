@@ -75,6 +75,18 @@ const signUpNetworkLimiter = new RateLimiterRedis({
     duration: 60 * 60,
 });
 /**
+ * Each sign-in started without a cookie stores a new session in Redis, and
+ * the general bucket alone let one client start ten a second. Roomy, because
+ * the web app starts one on every page a signed-out visitor loads, not only
+ * when they choose to sign in.
+ */
+const signInNetworkLimiter = new RateLimiterRedis({
+    ...store,
+    keyPrefix: 'sign-in-network',
+    points: 60,
+    duration: 10 * 60,
+});
+/**
  * `/director` is a demonstration of GraphQL, not yet for general use, and
  * each search it runs is a Bungie search plus a statistics lookup for every
  * player found: enough of them and Bungie throttles the API key everything
@@ -179,7 +191,7 @@ const rateLimiterMiddleware = (req, res, next) => {
      */
     return consumePoints(
         rateLimiter,
-        /** @type {string} */ (membershipId || clientIp(req)),
+        /** @type {string} */ (membershipId || clientNetwork(req)),
         dateRegistered ? 1 : 10,
         res,
         next,
@@ -397,6 +409,16 @@ const signUpNetworkRateLimiterMiddleware = (req, res, next) =>
     consumePointsOrRefuse(signUpNetworkLimiter, clientNetwork(req), res, next);
 
 /**
+ * Limit the sign-ins started from one client network. Fails closed: starting
+ * one needs Redis for its session anyway.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ */
+const signInRateLimiterMiddleware = (req, res, next) =>
+    consumePointsOrRefuse(signInNetworkLimiter, clientNetwork(req), res, next);
+
+/**
  * Limit `/director` per account, then for the whole service. Runs after
  * `authenticateUser`, so the session names an account.
  *
@@ -422,5 +444,6 @@ export {
     rejectTwilioRequest,
     signUpRateLimiterMiddleware,
     signUpNetworkRateLimiterMiddleware,
+    signInRateLimiterMiddleware,
     resendRateLimiterMiddleware,
 };
