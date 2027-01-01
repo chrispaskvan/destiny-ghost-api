@@ -56,6 +56,9 @@ export default app => {
     );
     app.use(helmet.hsts());
     app.use(helmet.noSniff());
+    // signIn.html starts a sign-in as it loads, so a page framing it could
+    // spend a visitor's sign-in limit.
+    app.use(helmet.xFrameOptions({ action: 'deny' }));
 
     /**
      * Disable etag and x-powered-by headers.

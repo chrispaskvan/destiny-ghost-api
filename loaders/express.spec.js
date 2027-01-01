@@ -143,6 +143,7 @@ describe('Express session and webhook boundaries', () => {
             'max-age=31536000; includeSubDomains',
         );
         expect(res.getHeader('X-Content-Type-Options')).toBe('nosniff');
+        expect(res.getHeader('X-Frame-Options')).toBe('DENY');
         expect(res.getHeader('Cross-Origin-Resource-Policy')).toBe('cross-origin');
     });
 
