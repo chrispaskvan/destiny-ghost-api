@@ -8,7 +8,8 @@
 <body>
     <div id="anonymous1" style="display: none;">
         <div>
-            <a href="/" data-bind="attr: { href: url }" id="signIn1">Sign In</a>
+            <button type="button" id="signIn1" data-bind="click: signIn, disable: isSigningIn">Sign In</button>
+            <span data-bind="text: message"></span>
         </div>
     </div>
     <div id="authenticated1" style="display: none;">
@@ -21,9 +22,34 @@
     </div>
     <script>
         jQuery(document).ready(() => {
-            var anonymousUserViewModel = function (url) {
-
-                this.url = url;
+            /**
+             * The URL is asked for on click, not on load: each request starts a
+             * session and counts against the sign-in limit. The button stays
+             * disabled through the redirect, because a second request would
+             * replace the state Bungie sends back.
+             */
+            var anonymousUserViewModel = function () {
+                this.isSigningIn = ko.observable(false);
+                this.message = ko.observable('');
+                this.signIn = () => {
+                    this.isSigningIn(true);
+                    this.message('');
+                    jQuery.ajax({
+                        type: 'GET',
+                        url: '/destiny/signIn'
+                    })
+                        .done((url) => {
+                            window.location = url;
+                        })
+                        .fail(() => {
+                            this.message('Unable to start sign-in. Please try again in a few minutes.');
+                            this.isSigningIn(false);
+                        });
+                };
+                // Back from Bungie can restore this page as it was left.
+                window.addEventListener('pageshow', ({ persisted }) => {
+                    if (persisted) this.isSigningIn(false);
+                });
             };
             var authenticatedUserViewModel = function (user) {
                 this.welcomeMessage = ko.pureComputed(() => `Welcome ${user.displayName}`);
@@ -50,16 +76,9 @@
             }
 
             function anonymous() {
-                jQuery.ajax({
-                    contentType: 'application/json; charset=utf-8',
-                    type: 'GET',
-                    url: '/destiny/signIn'
-                })
-                    .done((url) => {
-                        ko.applyBindings(new anonymousUserViewModel(url), document.getElementById('anonymous1'));
-                        jQuery("#anonymous1").fadeIn();
-	                    window.history.replaceState(null, null, window.location.pathname);
-                    });
+                ko.applyBindings(new anonymousUserViewModel(), document.getElementById('anonymous1'));
+                jQuery("#anonymous1").fadeIn();
+                window.history.replaceState(null, null, window.location.pathname);
             }
 
             var uri = new URI(jQuery(location).attr('href'));
