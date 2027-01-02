@@ -1,6 +1,6 @@
 {
     "name": "destiny-ghost-api",
-    "version": "2.36.0-Truth",
+    "version": "2.36.1-Truth",
     "description": "Node.js API for querying the Destiny database via SMS messages.",
     "main": "start.js",
     "type": "module",
